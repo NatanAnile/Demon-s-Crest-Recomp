@@ -2,8 +2,8 @@
 1 ICON "../dados/icone.ico"
 1 24 "programa.manifest"
 1 VERSIONINFO
-FILEVERSION 1,2,2,0
-PRODUCTVERSION 1,2,2,0
+FILEVERSION 1,3,0,0
+PRODUCTVERSION 1,3,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -14,9 +14,9 @@ BEGIN
       VALUE "CompanyName", "Natan Anile"
       VALUE "LegalCopyright", "Copyright (C) 2026 Natan Anile - GPL-3.0"
       VALUE "FileDescription", "Demon's Crest - native recompilation"
-      VALUE "FileVersion", "1.2.2"
+      VALUE "FileVersion", "1.3.0"
       VALUE "ProductName", "Demon's Crest Recomp"
-      VALUE "ProductVersion", "1.2.2"
+      VALUE "ProductVersion", "1.3.0"
       VALUE "OriginalFilename", "DemonsCrest.exe"
     END
   END

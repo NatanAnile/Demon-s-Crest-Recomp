@@ -26,16 +26,83 @@ Não precisa instalar nada nem ter internet. Precisa de Windows 10 (1903) ou mai
 
 ## Randomizer
 
-*Ainda não está no zip da 1.2.2: por enquanto, só compilando.*
+*Vem no zip a partir da versão 1.3.0.*
 
-Item *Randomizer* do menu inicial. Embaralha os itens do jogo dentro do próprio programa, com a sua ROM original: não gera nem pede ROM modificada. O mesmo nome de seed, com as mesmas opções, dá o mesmo jogo do Demon's Crest Open Randomizer (DCOR) 0.3.5.
+Embaralha os itens do jogo: a cada seed, crests, HPs, talismãs e o resto mudam de lugar. Roda dentro do próprio programa, com a sua ROM original: não gera nem pede ROM modificada.
 
-- **Simples:** modo (Limitado, Clássico e Clássico Extra), dificuldade de 1 a 5, o que abre o castelo (5 Vellums, todos os chefes, as 4 crests de transformação ou todos os HPs) e extras: crest inicial sorteada, cabeçada como item, pular o Somulo e prevenção contra ficar preso.
-- **Avançado:** nível da lógica, o que entra no sorteio, densidade, remoção de itens, ritmo, prioridade por item e mais. As opções podem ser salvas em presets `.json`, os mesmos do DCOR, na pasta `presets`.
-- **Shopsanity** (no Avançado): os spells e as poções das lojas viram itens a achar, cada loja do mapa vende um item sorteado e o dinheiro vai até 9999.
-- **Spoiler** na tela e, se você pedir, em texto na pasta `spoilers`.
-- O progresso fica nos **estados salvos**, que levam a seed junto. A senha do jogo não guarda o progresso do randomizer.
-- Preso num lugar? **Select** tira metade da vida a cada aperto; com 1 de vida, mata.
+### Como começar
+
+1. No menu inicial, entre em **Randomizer**.
+2. Escolha as opções. A guia **Simples** basta pra jogar; a **Avançado** é pra quem quer controlar tudo. Vale a guia que estiver aberta ao clicar em *Jogar*.
+3. Escreva um nome pra seed ou clique em **Sortear**.
+4. Clique em **Jogar**. O **Spoiler** mostra onde está cada item, se você quiser ver.
+
+**Pra jogar a mesma seed que outra pessoa**, usem o mesmo nome, as mesmas opções e a mesma versão deste programa.
+
+### Modos
+
+| Modo | O que é embaralhado |
+|---|---|
+| Limitado | crests, Potions, Vellums e talismãs |
+| Clássico | o mesmo, mais os HPs |
+| Clássico Extra | o mesmo, mais as recargas de HP e as moedas de 20G |
+| Insano | o Clássico Extra e mais 24 lugares, um por sala |
+
+No **Insano**, a seed escolhe em cada uma de 24 salas um pote, janela, gárgula, lápide, pilha de ossos ou estátua que *pode* guardar um item. Nunca há mais de um item desses por sala; o que não tiver item dá o drop normal do jogo.
+
+A dificuldade vai de 1 a 5 e muda onde caem os itens fortes e quais truques o caminho pode exigir. A tela explica cada nível.
+
+### Objetivo: o que libera a luta com o Phalanx
+
+| Objetivo | O que fazer |
+|---|---|
+| 5 Vellums | achar os 5 Vellums |
+| All Bosses | vencer os 15 chefes (o Trio the Pago, do minigame, não conta) |
+| Chefes Sorteados | vencer os chefes que a seed escolher, de 4 a 12; você decide quantos |
+| All 4 Main Crests | achar Earth, Air, Water e Time (não existe na dificuldade 5) |
+| All HP | achar todos os HPs que estão fora do castelo |
+| Todos os Talismãs | achar todos os talismãs que estão fora do castelo |
+
+Normalmente o castelo do Phalanx só aparece no mapa com o objetivo cumprido. Com a opção **Phalanx aberto** ele aparece desde o início, mas a luta não: se faltar algo, o Phalanx diz o que é e expulsa você pro mapa.
+
+Nos **Chefes Sorteados**, quem diz quais são os chefes é o Spoiler. Com o Phalanx aberto, ele mesmo também lista os nomes.
+
+### Chefe final
+
+| Opção | Como o jogo termina |
+|---|---|
+| Phalanx | no Phalanx, como no original |
+| Dark Demon (Heaven Crest) | o Phalanx luta só até a 2ª forma e solta a Heaven Crest, que dá a forma Infinity. Ela abre o castelo do Dark Demon no mapa, e o jogo acaba nele |
+| Dark Demon (direto) | o castelo do Dark Demon está no mapa desde o início. O Phalanx vira opcional: vencê-lo não dá item, só devolve pro mapa |
+
+Pra chegar no Dark Demon é preciso a Earth Crest, algo que quebre blocos (Buster, Time ou Water), a Air Crest ou o Tornado pra subir, e a cabeçada.
+
+### Extras
+
+- **Prevenção Anti-Softlock:** muda pedaços do mapa onde dava pra ficar preso. Na dificuldade 5 fica sempre ligada.
+- **Skip Somulo:** pula a luta da abertura e começa na primeira fase.
+- **Randomizar Crest inicial:** começa com Fire, Buster, Claw ou Earth, à sorte. Se não for a Fire, ela vira um item a achar.
+- **Randomizar Head Butt:** a cabeçada só funciona com o talismã Skull equipado.
+- **Phalanx aberto:** explicado em *Objetivo*.
+
+### Guia Avançado
+
+- Escolhe o que entra no sorteio, o nível da lógica, a densidade, a remoção de itens, o ritmo, a prioridade de cada item e mais. Cada campo tem a explicação na própria tela.
+- **Shopsanity:** os spells e as poções das lojas viram itens a achar, cada loja do mapa vende um item sorteado e o dinheiro vai até 9999.
+- **Presets:** as opções podem ser salvas em arquivos `.json`, na pasta `presets`. Os do Demon's Crest Open Randomizer (DCOR) abrem aqui.
+
+### Bom saber
+
+- **Salve com F5.** O progresso fica nos **estados salvos**, que levam a seed junto. A senha do jogo não guarda o progresso do randomizer.
+- **Ficou preso?** **Select** tira metade da vida a cada aperto; com 1 de vida, mata.
+- O spoiler também pode ser salvo em texto, na pasta `spoilers`.
+
+### Diferenças pro DCOR
+
+O randomizer nasceu do DCOR 0.3.5, mas **a mesma seed não dá mais o mesmo jogo nos dois**. O que mudou aqui:
+
+- A lógica só conta com o item de um pote quando você já pode ter algo que quebre pote no chão: Buster, Demon Fire, Vellum, Air, Earth, Water ou Time. O tiro Fire sozinho não conta.
+- O modo Insano, os objetivos Chefes Sorteados e Todos os Talismãs, o Dark Demon como chefe final e o Phalanx aberto só existem aqui. Um preset que use essas opções não funciona igual no DCOR.
 
 ## Compilar
 

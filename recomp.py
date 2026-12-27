@@ -681,7 +681,10 @@ rando = sorteio
 
 def insano():
     """Modo Insano: confere dados/insano.txt com a ROM, mede o sorteio (N seeds) e quebra no jogo cada um dos lugares novos."""
-    roda([sys.executable, 'ferramentas/insano.py'])
+    if os.path.exists('../DC_decomp/projeto/ferramentas/combo/auditoria/mapa_colisao.py'):
+        roda([sys.executable, 'ferramentas/insano.py'])
+    else:                                            # quem baixou do git: o src/insano_dados.h já vem conferido
+        print(T('sem o decomp ao lado: pulo a conferência do dados/insano.txt com a ROM e uso a lista que já vem pronta', 'no decomp next to this folder: skipping the check of dados/insano.txt against the ROM, using the list that comes ready'))
     ninja('build/dc_teste.exe')
     n = next((v for v in sys.argv[2:] if v.isdigit()), '4000')
     os.makedirs('build/insano', exist_ok=True)

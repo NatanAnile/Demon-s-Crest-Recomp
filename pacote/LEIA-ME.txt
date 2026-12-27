@@ -21,8 +21,32 @@ F1 ou Esc: opções         F5, F7, F6: salvar, carregar, trocar de vaga
 Tab (segurar): acelera    F8: remover lentidão     F11: tela cheia
 
 RANDOMIZER
-No menu inicial, em Randomizer: escolha as opções, dê um nome à seed (ou use Sortear) e clique em Jogar.
-O mesmo nome com as mesmas opções dá sempre o mesmo jogo. É o Demon's Crest Open Randomizer 0.3.5.
+Embaralha os itens do jogo. No menu inicial, entre em Randomizer:
+1. Escolha as opções. A guia Simples basta pra jogar. Vale a guia que estiver aberta ao clicar em Jogar.
+2. Escreva um nome pra seed ou clique em Sortear.
+3. Clique em Jogar. O Spoiler mostra onde está cada item, se você quiser ver.
+Pra jogar a mesma seed que outra pessoa: mesmo nome, mesmas opções e mesma versão deste programa.
+O randomizer nasceu do Demon's Crest Open Randomizer (DCOR) 0.3.5, mas a mesma seed não dá mais o mesmo jogo lá.
+
+MODOS
+Limitado: crests, Potions, Vellums e talismãs.
+Clássico: o mesmo, mais os HPs.
+Clássico Extra: o mesmo, mais as recargas de HP e as moedas de 20G.
+Insano: o Clássico Extra e mais 24 lugares, um por sala (pote, janela, gárgula, lápide, ossos ou estátua).
+
+OBJETIVO (o que libera a luta com o Phalanx)
+O castelo dele só aparece no mapa com o objetivo cumprido.
+Chefes Sorteados: a seed escolhe de 4 a 12 chefes. Quais são: no Spoiler.
+Phalanx aberto (nos Extras): o castelo aparece desde o início. Se faltar algo, o Phalanx diz o que é, ou lista
+os chefes sorteados, e expulsa você pro mapa.
+
+CHEFE FINAL
+Phalanx: como no jogo original.
+Dark Demon (Heaven Crest): o Phalanx vai só até a 2ª forma e solta a Heaven Crest, que abre o castelo do Dark
+Demon no mapa. O jogo acaba nele.
+Dark Demon (direto): o castelo dele está no mapa desde o início. O Phalanx vira opcional e não dá item.
+
+BOM SABER
 Salve com F5: o progresso do randomizer só fica nos estados salvos, não na senha do jogo.
 Ficou preso? Select tira metade da vida a cada aperto; com 1 de vida, mata.
 Os presets ficam na pasta presets, e o spoiler em texto, na pasta spoilers.

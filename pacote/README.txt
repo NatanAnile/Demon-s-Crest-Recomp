@@ -21,8 +21,33 @@ F1 or Esc: options        F5, F7, F6: save, load, change slot
 Tab (hold): fast forward  F8: remove slowdown      F11: full screen
 
 RANDOMIZER
-In the main menu, under Randomizer: pick the options, name the seed (or use Roll) and click Play.
-The same name with the same options always gives the same game. It is Demon's Crest Open Randomizer 0.3.5.
+It shuffles the game's items. In the main menu, open Randomizer:
+1. Pick the options. The Simple tab is enough to play. The tab that is open when you click Play is the one used.
+2. Type a seed name or click Roll.
+3. Click Play. Spoiler shows where every item is, if you want to look.
+To play the same seed as someone else: same name, same options and same version of this program.
+The randomizer grew out of Demon's Crest Open Randomizer (DCOR) 0.3.5, but the same seed no longer gives the
+same game there.
+
+MODES
+Limited: crests, Potions, Vellums and talismans.
+Classic: the same, plus the HPs.
+Classic Extra: the same, plus HP refills and 20G coins.
+Insane: Classic Extra plus 24 more spots, one per room (pot, window, gargoyle, tombstone, bones or statue).
+
+GOAL (what unlocks the Phalanx fight)
+His castle only appears on the map once the goal is met.
+Random Bosses: the seed picks 4 to 12 bosses. Which ones: in the Spoiler.
+Open Phalanx (in Extras): the castle is there from the start. If something is missing, Phalanx says what it is,
+or lists the picked bosses, and throws you back to the map.
+
+FINAL BOSS
+Phalanx: like the original game.
+Dark Demon (Heaven Crest): Phalanx only goes up to his 2nd form and drops the Heaven Crest, which opens Dark
+Demon's castle on the map. The game ends with him.
+Dark Demon (direct): his castle is on the map from the start. Phalanx becomes optional and gives no item.
+
+GOOD TO KNOW
 Save with F5: randomizer progress is only kept in save states, not in the game's password.
 Stuck? Select takes half your health on each press; at 1 health, it kills you.
 Presets are kept in the presets folder, and the text spoiler in the spoilers folder.

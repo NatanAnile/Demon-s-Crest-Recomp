@@ -730,6 +730,7 @@ static void vitrine(const char* areas) {
       if(!um_quadro(0)) return;
       la = troca[0].fase == 3 && q[0]->ram[0x8D] / 2 == a && em_controle() && (q[0]->ram[0xA0] & 15) == 15 && (q[1]->ram[0xA0] & 15) == 15;         // as duas: o DCOR pode acabar a carga depois
     }
+    poe2(RR_LOJA, 0);                                // com o Skip Somulo, o item dele já pode ter sido pego aqui: spell já achado some ao nascer, e a vitrine ficaria vazia
     while(o < 0x1D50 && q[0]->ram[o]) o += 0x50;
     if(!la || o >= 0x1D50) { sumiu++; continue; }
     for(int i = 0; i < 0x50; i++) poe(o + i, 0);
@@ -745,7 +746,7 @@ static void vitrine(const char* areas) {
       if(!um_quadro(0)) return;
       desenhou |= q[0]->ram[o] && q[0]->ram[o + 2] == p->tipo && q[0]->ram[o + 8] == p->entrada;
     }
-    if(!desenhou) { printf("VITRINE %s: item %02X%02X sem a entrada dele na area %d\n", seed, p->sub, p->tipo, a); difere++; }
+    if(!desenhou) { printf("VITRINE %s: item %02X%02X sem a entrada dele na area %d; achados na loja: recomp %04X, DCOR %04X; vivo no DCOR: %d; Somulo entregou: %d\n", seed, p->sub, p->tipo, a, q[0]->ram[RR_LOJA] | q[0]->ram[RR_LOJA + 1] << 8, q[1]->ram[RR_LOJA] | q[1]->ram[RR_LOJA + 1] << 8, q[1]->ram[o] && q[1]->ram[o + 2] == p->tipo, !(q[0]->ram[RR_FLAGS] & 4)); difere++; }
     vistos++;
     for(int i = 0; i < 2; i++) snes_setPixels(q[i], imagem[i]);
     // A ondulação do fundo (área 15) é uma tabela que o jogo reescreve com a tela já sendo desenhada: conforme o tempo, uma linha sai com a rolagem do quadro

@@ -1,4 +1,4 @@
-// Randomizer: o sorteio dos itens. Mesmo nome e mesmas opções dão a mesma seed do DCOR 0.3.5 (Python), item por item.
+// Randomizer: o sorteio dos itens. Com LOGICA_DCOR, mesmo nome e mesmas opções dão a mesma seed do DCOR 0.3.5 (Python), item por item; com a lógica atual, não.
 // Não toca no jogo: recebe as opções e devolve o que vai em cada lugar. Prova: recomp.py sorteio.
 #pragma once
 #include <stdbool.h>
