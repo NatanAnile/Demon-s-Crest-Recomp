@@ -1,29 +1,47 @@
-// Pacote pra outras pessoas (DC_PACOTE): vai sem nada da ROM e recompila o jogo no PC da pessoa, sem compilador. O programa leva o molde de cada instrução em
-// código de máquina (gerado/moldes.c) e só os endereços do jogo (gerado/lista.c). Ao abrir, src/monta.c lê a ROM uma vez e gera o jogo inteiro em código
-// nativo, na memória; dali em diante o processador roda esse código. Não cria arquivo executável nem abre outro programa.
-// Sem DC_PACOTE é o programa de um PC só, com o jogo traduzido pra C (recomp.py compila).
+// Pacote pra outras pessoas (DC_PACOTE): vai sem nada da ROM e recompila o jogo no PC de quem joga. O programa lê a ROM da pessoa, traduz o 65816 pra C
+// (src/traduz.c), compila com o Clang que vai junto (src/compila.c) e grava a jogo.dll, que é aberta por aqui.
+// O zip leva só os endereços onde há código (gerado/lista.c) e o cabeçalho com a semântica de cada instrução (gerado/cabecalho.c).
+// Sem DC_PACOTE é o programa de um PC só, com o jogo já traduzido e compilado dentro (recomp.py compila). DC_MODULO = compilando a jogo.dll.
 #pragma once
 #include <stddef.h>
 #include "rt.h"
 
+typedef struct {                                     // o que o jogo traduzido pede pro programa
+  void (*busca)(Snes*, uint32_t, uint8_t);
+  uint8_t (*le)(void*, uint32_t);
+  void (*escreve)(void*, uint32_t, uint8_t);
+  void (*ocioso)(void*, bool);
+  bool (*gancho)(Snes*, uint32_t);
+} RtServicos;
+typedef struct { uint32_t versao, tam_snes, tam_cpu; int n_entradas; const RtFuncao* funcoes; const RtEntrada* entradas; } RtModulo;
+typedef const RtModulo* (*RtAbre)(const RtServicos*);          // a única função exportada: dc_abre
+
+#ifdef DC_MODULO
+extern RtServicos rt_servicos __attribute__((visibility("hidden")));
+#define snes_cpuBusca rt_servicos.busca
+#define snes_cpuRead rt_servicos.le
+#define snes_cpuWrite rt_servicos.escreve
+#define snes_cpuIdle rt_servicos.ocioso
+#define rt_gancho rt_servicos.gancho
+#else
 typedef struct { const uint32_t* px; int l, a; } RtFigura;
 typedef struct { RtFigura placa, painel, brasao, cursor; const uint8_t (*fonte)[8][8]; uint32_t fonte_cor[4], marrom; } RtArte;
 
-// Molde: código de máquina com buracos. Buraco: posição, se é distância (pulo ou chamada) ou valor, e o que entra ali (a ordem é a do moldes.py).
-enum { Q_END, Q_BYTES, Q_ALVO_PC, Q_PROX, Q_ALVO, Q_SERVICOS };
-typedef struct { uint16_t pos; uint8_t distancia, quem; } RtBuraco;
-typedef struct { uint32_t ini, tam, buraco; uint8_t n; } RtMolde;
-enum { M_ENTRA, M_SAI, M_GANCHO, M_INSTRUCAO };              // depois, instrução x 4 + (M << 1 | X)
-extern const uint8_t rt_molde_codigo[];
-extern const RtBuraco rt_buracos[];
-extern const RtMolde rt_moldes[];
 extern const uint8_t rt_lista[];                     // diferenças entre os endereços << 2 | MX, em 7 bits por byte; 0 = fim
+extern const char rt_cabecalho[];                    // vai no começo de cada pedaço compilado
+extern const uint32_t rt_versao;                     // soma do que entra na jogo.dll: a de outra versão do programa é recusada e refeita
 
-bool rt_monta(const uint8_t* rom);                   // uma vez só; a ROM já conferida
-const void* rt_acha(uint32_t end, uint32_t mx);      // o código nativo daquele endereço; NULL = sem tradução
-extern void (*rt_entra)(Cpu* cpu, Snes* snes, const void* codigo);     // roda o código nativo até ele sair
-extern size_t rt_tam_codigo;                         // bytes de código nativo gerados
+typedef struct { char* p; size_t n, cabe; } Texto;
+Texto* traduz_rom(const uint8_t* rom, int lotes);    // o jogo em C, dividido em lotes de tamanho parecido; a ROM já conferida. NULL = faltou memória
+bool rt_abre_modulo(const char* arquivo);            // NULL = jogo.dll ao lado do programa
+void rt_recusa_modulo(void);                         // fecha e apaga a jogo.dll que não passou na conferência
+// Traduz, compila e grava a jogo.dll. anda recebe o andamento em milésimos e a etapa; false interrompe. Devolve NULL ou o código do erro.
+typedef bool (*Anda)(int mil, const char* etapa);
+const char* compila_jogo(const uint8_t* rom, Anda anda);
+extern char compila_motivo[2000];                    // o que o compilador disse, se falhou
+extern const RtModulo* rt_modulo;
 
 extern RtArte rt_arte;
 bool arte_le(const char* arquivo);
 bool arte_faz(Snes* snes, const char* arquivo, bool (*anda)(int feito, int total));    // joga até a pausa e recorta o menu; anda = false interrompe
+#endif

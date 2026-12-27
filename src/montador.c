@@ -81,8 +81,9 @@ static void escreve(HFONT f, uint32_t cor, int x, int y, int l, int a, UINT modo
 static const SDL_Rect botao = {240, 312, 280, 54};
 
 static const char* nome_etapa(const char* e) {
-  static const char* t[][3] = {{"ROM", "Conferindo a ROM", "Checking the ROM"}, {"MONTA", "Montando o jogo", "Building the game"}};
-  for(int i = 0; i < 2; i++) if(!strcmp(e, t[i][0])) return t[i][1 + ingles];
+  static const char* t[][3] = {{"ROM", "Conferindo a ROM", "Checking the ROM"}, {"TRADUZ", "Traduzindo o jogo", "Translating the game"}, {"COMPILA", "Compilando o jogo", "Compiling the game"},
+    {"LIGA", "Juntando as peças", "Putting the pieces together"}, {"CONFERE", "Conferindo o resultado", "Checking the result"}, {"MENU", "Preparando o menu", "Preparing the menu"}};
+  for(int i = 0; i < 6; i++) if(!strcmp(e, t[i][0])) return t[i][1 + ingles];
   return "";
 }
 
@@ -98,15 +99,19 @@ static void texto_erro(const char* c, const char** t, const char** d) {
       "This file is compressed", "Extract the ROM first, then choose the .sfc or .smc file that was inside."},
     {"NAO_ABRIU", "Não consegui abrir este arquivo", "Confira se ele ainda está no lugar e se outro programa não o está usando.",
       "Could not open this file", "Check that it is still there and that no other program is using it."},
-    {"MONTAGEM", "A montagem não terminou", "Feche os outros programas e tente de novo. Se continuar, baixe o jogo outra vez.",
-      "The build did not finish", "Close other programs and try again. If it keeps happening, download the game again."}};
-  int k = 5;
-  for(int i = 0; i < 6; i++) if(!strcmp(c, e[i][0])) k = i;
+    {"SEM_ESCRITA", "Não consegui gravar nesta pasta", "Mova a pasta do jogo pra um lugar seu, como Documentos ou a Área de Trabalho, e abra de novo.",
+      "Could not write to this folder", "Move the game folder to a place of your own, such as Documents or the Desktop, and open it again."},
+    {"SEM_ESPACO", "Falta espaço no disco", "A montagem precisa de 60 MB livres.",
+      "Not enough disk space", "The build needs 60 MB free."},
+    {"MONTAGEM", "A montagem não terminou", "Um antivírus pode ter bloqueado. O motivo está em montador.log.",
+      "The build did not finish", "An antivirus may have blocked it. The reason is in montador.log."}};
+  int k = 7;
+  for(int i = 0; i < 8; i++) if(!strcmp(c, e[i][0])) k = i;
   *t = e[k][1 + 2 * ingles];
   *d = e[k][2 + 2 * ingles];
 }
 
-static bool culpa_da_rom(const char* c) { return strcmp(c, "MONTAGEM"); }     // senão, vale tentar de novo com a mesma
+static bool culpa_da_rom(const char* c) { return strcmp(c, "SEM_ESCRITA") && strcmp(c, "SEM_ESPACO") && strcmp(c, "MONTAGEM"); }     // senão, vale tentar de novo com a mesma
 
 static void desenha(Tela tela, bool aceso, int mil, const char* etapa, const char* codigo) {
   enum { C = DT_CENTER | DT_WORDBREAK };
@@ -138,7 +143,7 @@ static void desenha(Tela tela, bool aceso, int mil, const char* etapa, const cha
   GdiFlush();
 }
 
-// ------------------------------------------------------------------ montagem, tudo aqui dentro: confere a ROM, liga as instruções a ela e recorta o menu
+// ------------------------------------------------------------------ montagem: confere a ROM, traduz e compila o jogo (compila.c), prova o resultado e recorta o menu
 // Só a americana original passa. Diz o motivo da recusa, pra pessoa saber o que procurar; NULL = é ela.
 static const char* confere(const char* nome) {
   static const uint8_t certa[32] = {0x18, 0xd4, 0x0a, 0x80, 0x7d, 0x5f, 0x88, 0xc5, 0xb6, 0xa1, 0xad, 0x84, 0x9e, 0xec, 0x7e, 0x0f, 0x18, 0x92, 0x25, 0xd9, 0xa1, 0x58, 0x60, 0x37,
@@ -165,15 +170,52 @@ static const char* confere(const char* nome) {
   return e;
 }
 
-static const char* prepara(const char* rom, bool (*anda)(int, int)) {        // NULL = pronto
+static Anda avisa_tela;
+static bool parte_menu(int feito, int total) { return !avisa_tela || avisa_tela(950 + 50 * feito / total, "MENU"); }
+
+// A jogo.dll só vale se der o mesmo jogo que o interpretador: os dois rodam juntos do boot até a demonstração, apertando os mesmos botões.
+static bool confere_jogo(const char* rom) {
+  enum { QUADROS = 900, CADA = 30 };
+  Snes* s[2] = {snes_init(), snes_init()};
+  bool ok = rt_carrega_rom(s[0], rom) && rt_carrega_rom(s[1], rom);
+  s[1]->interpretador = true;
+  uint64_t antes = rt_n_interpretadas;
+  for(int q = 0; ok && q < QUADROS; q++) {
+    for(int i = 0; i < 2; i++) { s[i]->input1->currentState = q > 500 && q % 40 < 3 ? 8 : 0; s[i]->semImagem = true; rt_quadro(s[i]); }
+    ok = !memcmp(s[0]->ram, s[1]->ram, sizeof s[0]->ram) && s[0]->cpu->pc == s[1]->cpu->pc && s[0]->cpu->a == s[1]->cpu->a;
+    if(ok && q % CADA == 0 && avisa_tela) ok = avisa_tela(910 + 40 * q / QUADROS, "CONFERE");
+  }
+  ok = ok && rt_n_interpretadas - antes < 100;       // e é o traduzido que está rodando, não o interpretador
+  snes_free(s[0]);
+  snes_free(s[1]);
+  return ok;
+}
+
+static const char* prepara(const char* rom, Anda anda) {                     // NULL = pronto
   const char* e = confere(rom);
+  avisa_tela = anda;
   if(e) return e;
+  if(!rt_abre_modulo(NULL)) {
+    int tam = 0;
+    uint8_t* d = rt_le_arquivo(rom, &tam);
+    e = d ? compila_jogo(d + (tam % 0x8000 == 512 ? 512 : 0), anda) : "NAO_ABRIU";
+    free(d);
+    if(e) return e;
+    if(!rt_abre_modulo(NULL)) { strcpy(compila_motivo, "a jogo.dll nao abriu"); return "MONTAGEM"; }
+    rt_inicia();
+    if(!confere_jogo(rom)) { rt_recusa_modulo(); strcpy(compila_motivo, "a conferencia do jogo compilado falhou ou foi interrompida"); return "MONTAGEM"; }
+  }
+  rt_inicia();
   if(arte_le("menu.dat")) return NULL;
   Snes* s = snes_init();
-  rt_inicia();
-  bool ok = rt_carrega_rom(s, rom) && arte_faz(s, "menu.dat", anda);
+  bool ok = rt_carrega_rom(s, rom) && arte_faz(s, "menu.dat", parte_menu);
   snes_free(s);
   return ok ? NULL : "MONTAGEM";
+}
+
+static void anota(const char* e) {                   // montador.log: o que aconteceu, e por quê
+  FILE* f = fopen("montador.log", "w");
+  if(f) { fprintf(f, "%s\n", e ? e : "PRONTO"); if(e && compila_motivo[0]) fprintf(f, "%s\n", compila_motivo); fclose(f); }
 }
 
 static void guarda_rom(const char* arq, const char* rom);
@@ -181,8 +223,7 @@ static void guarda_rom(const char* arq, const char* rom);
 int montador_monta(const char* rom) {
   const char* e = prepara(rom, NULL);
   if(!e) guarda_rom("config.ini", rom);
-  FILE* f = fopen("montador.log", "w");
-  if(f) { fprintf(f, "%s\n", e ? e : "PRONTO"); fclose(f); }
+  anota(e);
   return e != NULL;
 }
 
@@ -222,7 +263,7 @@ static void mostra(Tela tela, bool aceso, int mil, const char* etapa, const char
   SDL_Surface* s = SDL_GetWindowSurface(jan);
   if(s) { SDL_BlitSurface(minha, NULL, s, NULL); SDL_UpdateWindowSurface(jan); }
 }
-static bool andamento(int feito, int total) {        // de tempo em tempo, no meio da montagem: a janela continua viva
+static bool andamento(int mil, const char* etapa) {   // de tempo em tempo, no meio da montagem: a janela continua viva
   static Uint32 antes;
   SDL_Event e;
   if(SDL_GetTicks() - antes < 40) return true;
@@ -231,13 +272,13 @@ static bool andamento(int feito, int total) {        // de tempo em tempo, no me
     if(e.type == SDL_QUIT) fecha = true;
     if(e.type == SDL_DROPFILE) SDL_free(e.drop.file);
   }
-  mostra(T_MONTA, false, 50 + 950 * feito / total, "MONTA", "");
+  mostra(T_MONTA, false, mil, etapa, "");
   return !fecha;
 }
 
 bool montador_prepara(char* rom, int tam, int en, const char* arq_config, bool oculta) {
   bool tem_rom = rom[0] && !confere(rom);
-  if(tem_rom && arte_le("menu.dat")) return true;
+  if(tem_rom && rt_abre_modulo(NULL) && arte_le("menu.dat")) return true;
   ingles = en == 1;
   if((oculta && !tem_rom) || !prepara_desenho()) return false;                  // escondida, só prepara com a ROM que já conhece
   jan = SDL_CreateWindow("Demon's Crest", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, L, A, oculta ? SDL_WINDOW_HIDDEN : 0);
@@ -248,7 +289,7 @@ bool montador_prepara(char* rom, int tam, int en, const char* arq_config, bool o
   const char* codigo = "";
   char escolhida[1024] = "";
   bool pronto = false, aceso = false;
-  if(tem_rom) snprintf(escolhida, sizeof escolhida, "%s", rom);                // só falta o menu.dat: refaz sem perguntar
+  if(tem_rom) snprintf(escolhida, sizeof escolhida, "%s", rom);                // programa atualizado, ou arquivo que faltou: refaz sem perguntar
   while(!pronto && !fecha) {
     SDL_Event e;
     bool pede = false;
@@ -271,6 +312,7 @@ bool montador_prepara(char* rom, int tam, int en, const char* arq_config, bool o
       if(fecha) break;
       tela = T_ERRO;
       codigo = erro;
+      if(!culpa_da_rom(erro)) anota(erro);
       if(oculta) break;
     }
     SDL_SetCursor(aceso ? mao : seta);
@@ -288,12 +330,12 @@ bool montador_prepara(char* rom, int tam, int en, const char* arq_config, bool o
 }
 
 bool montador_previa(const char* pasta) {
-  static const char* erros[] = {"MODIFICADA", "OUTRA_REGIAO", "NAO_ROM", "COMPACTADA", "NAO_ABRIU", "MONTAGEM"};
+  static const char* erros[] = {"MODIFICADA", "OUTRA_REGIAO", "NAO_ROM", "COMPACTADA", "NAO_ABRIU", "SEM_ESCRITA", "SEM_ESPACO", "MONTAGEM"};
   char nome[1200];
   if(!prepara_desenho()) return false;
   SDL_Surface* s = SDL_CreateRGBSurfaceWithFormatFrom(px, L, A, 32, L * 4, SDL_PIXELFORMAT_XRGB8888);
-  for(ingles = 0; ingles < 2; ingles++) for(int i = 0; i < 8; i++) {
-    if(i < 2) desenha(i ? T_MONTA : T_ESCOLHE, false, 640, "MONTA", "");
+  for(ingles = 0; ingles < 2; ingles++) for(int i = 0; i < 10; i++) {
+    if(i < 2) desenha(i ? T_MONTA : T_ESCOLHE, false, 640, "COMPILA", "");
     else desenha(T_ERRO, false, 0, "", erros[i - 2]);
     snprintf(nome, sizeof nome, "%s/%s_%02d.bmp", pasta, ingles ? "en" : "pt", i);
     if(SDL_SaveBMP(s, nome)) return false;

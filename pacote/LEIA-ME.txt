@@ -2,15 +2,19 @@
 
 COMO JOGAR
 1. Extraia a pasta inteira do .zip num lugar seu (Documentos, Área de Trabalho).
-2. Abra o DemonsCrest.exe.
+2. Abra o DemonsCrest-{versao}.exe.
 3. Escolha a sua ROM. Só serve a americana original: Demon's Crest (USA), .sfc ou .smc.
-4. Pronto. A ROM só é pedida na primeira vez; depois o jogo abre direto.
+4. Espere a montagem: o jogo é traduzido da sua ROM e compilado no seu computador. Leva cerca de 1 minuto,
+   mais em computador antigo, e só acontece na primeira vez. Depois o jogo abre direto.
+
+JÁ TINHA UMA VERSÃO ANTERIOR? Extraia por cima da pasta dela: opções e estados salvos continuam. Ele monta o
+jogo de novo sozinho. O programa da versão antiga (DemonsCrest.exe) pode ser apagado.
 
 A ROM não vem junto. Ela não é copiada nem enviada: o jogo a lê de onde ela está, então não a apague.
 ROM modificada (hack, tradução, randomizer) e versões de outras regiões são recusadas.
 Pra jogar randomizado não precisa de outra ROM: o randomizer já vem no programa.
 
-Precisa de Windows 10 (versão 1903) ou mais novo, de 64 bits.
+Precisa de Windows 10 (versão 1903) ou mais novo, de 64 bits, e de 60 MB livres além da pasta.
 O Windows pode avisar que o programa é desconhecido, porque ele não tem assinatura digital:
 "Mais informações" e "Executar assim mesmo".
 
@@ -52,13 +56,18 @@ Ficou preso? Select tira metade da vida a cada aperto; com 1 de vida, mata.
 Os presets ficam na pasta presets, e o spoiler em texto, na pasta spoilers.
 
 SEGURANÇA
-O programa não instala nada, não usa a internet e não abre outros programas (só o navegador, se você clicar
-nos ícones do Sobre). Na pasta dele, cria só a configuração, os estados salvos, a arte do menu (menu.dat) e um
-registro para os desenvolvedores (faltas.txt). As pastas presets e spoilers só surgem se você usar os Presets
+O programa não instala nada e não usa a internet. Na montagem, ele roda o compilador que vem na pasta compilador
+(Clang e LLD, os oficiais do LLVM); fora isso, só abre o navegador, se você clicar nos ícones do Sobre. Na pasta
+dele, cria só o jogo compilado (jogo.dll), a configuração, os estados salvos, a arte do menu (menu.dat) e
+registros (montador.log e faltas.txt). Durante a montagem existe também um jogo.a, apagado no fim. As pastas presets e spoilers só surgem se você usar os Presets
 ou salvar o spoiler.
 O código é aberto: https://github.com/NatanAnile/Demon-s-Crest-Recomp
 
-NÃO DISTRIBUA o menu.dat: ele sai da sua ROM. Pra passar o jogo pra alguém, use o .zip original.
+SE NÃO MONTAR
+O motivo fica em montador.log. O mais comum é um antivírus bloquear o compilador.
+
+NÃO DISTRIBUA a pasta depois de montada: jogo.dll e menu.dat saem da sua ROM. Pra passar o jogo pra alguém, use
+o .zip original.
 
 CRÉDITOS
 Criado por Natan Anile. Auxílio de programação: Claude Opus 5.6.
@@ -66,6 +75,7 @@ YouTube: https://www.youtube.com/@NatanAnile   Twitch: https://www.twitch.tv/nat
 Agradecimentos aos playtesters: BloodDJuan, GR_Planet, Thzero_On, MetroidGameplays, Asvel21.
 Randomizer: DCOR, de Natan Anile, com colaboração do Asvel na lógica e nas ideias.
 Base do console: LakeSnes, de angelo_wf e colaboradores. Janela, som e controle: SDL2.
+Compilador: Clang e LLD, do projeto LLVM (distribuição llvm-mingw).
 Demon's Crest é marca registrada da Capcom. Todos os direitos estão reservados.
 Esse é um projeto de fã e sem fins lucrativos.
 

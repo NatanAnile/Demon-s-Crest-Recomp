@@ -271,7 +271,6 @@ int main(int argc, char** argv) {
   const char *pausa = NULL, *grav = NULL, *vistas = "", *crests = NULL, *senha = NULL, *salva = "";
   int trecho = 0;
   const char *par = NULL;
-  const char* codigo = NULL;                         // --codigo BBAAAA,MX: mostra o código nativo gerado pra esse endereço (só no pacote)
   for(int i = 2; i + 1 < argc; i += 2) {
     const char *o = argv[i], *v = argv[i + 1];
     if(!strcmp(o, "--modo")) modo = v;
@@ -292,7 +291,16 @@ int main(int argc, char** argv) {
     else if(!strcmp(o, "--cenas")) cenas = v;
     else if(!strcmp(o, "--fotos")) fotos = v;
     else if(!strcmp(o, "--foto-cada")) foto_cada = atoi(v);
-    else if(!strcmp(o, "--codigo")) codigo = v;
+#ifdef DC_PACOTE
+    else if(!strcmp(o, "--traduz")) {                // o C que o pacote faz da ROM, num arquivo só, pra comparar com o do ferramentas/traduz.py
+      int tam = 0;
+      uint8_t* d = rt_le_arquivo(rom, &tam);
+      rt_inicia();
+      Texto* t = d ? traduz_rom(d + (tam % 0x8000 == 512 ? 512 : 0), 1) : NULL;
+      FILE* f = t ? fopen(v, "wb") : NULL;
+      return !(f && fwrite(t->p, 1, t->n, f) == t->n && !fclose(f));
+    }
+#endif
     else if(!strcmp(o, "--sorteio")) return faz_sorteios(rom, v);
     else if(!strcmp(o, "--presets")) return faz_presets(v);
     else if(!strcmp(o, "--insano")) return faz_insano(rom, v);
@@ -318,17 +326,6 @@ int main(int argc, char** argv) {
   if(pausa) { char nome[600]; snprintf(nome, sizeof nome, "%s/menu.dat", pausa); return !arte_faz(m[0], nome, NULL); }
 #endif
   if(pausa) return grava_pausa(pausa);
-#ifdef DC_PACOTE
-  if(codigo) {
-    unsigned end = 0, mx = 0;
-    sscanf(codigo, "%x,%u", &end, &mx);
-    const uint8_t* c = rt_acha(end, mx & 3);
-    printf("CODIGO total=%zu\n", rt_tam_codigo);
-    for(int i = 0; c && i < 400; i++) printf("0x%02X ", c[i]);
-    return !c;
-  }
-#endif
-  (void) codigo;
   if(grav) return refaz(grav, trecho, vistas);
   if(senha) return strlen(senha) == 16 ? digita_senha(senha, salva) : 3;
   if(crests) return mostra_crests(crests, areas ? atoi(areas) : 4);

@@ -7,8 +7,9 @@ The original SNES game code is translated to C ahead of time and compiled into a
 
 ## Play
 
-1. Download `DemonsCrest-Recomp.zip` from [Releases](https://github.com/NatanAnile/Demon-s-Crest-Recomp/releases) and extract it to a folder of your own.
-2. Open `DemonsCrest.exe` and choose your ROM. Only the original American one works; modified ROMs and other regions are refused.
+1. Download `DemonsCrest-Recomp-VERSION.zip` from [Releases](https://github.com/NatanAnile/Demon-s-Crest-Recomp/releases) and extract it to a folder of your own.
+2. Open `DemonsCrest-VERSION.exe` and choose your ROM. Only the original American one works; modified ROMs and other regions are refused.
+3. Wait for the build: the game is translated from your ROM to C and compiled on your computer. It takes about 1 minute and only happens the first time (and once per new version).
 
 Nothing to install, no internet needed. Requires 64-bit Windows 10 (1903) or newer. The program is not digitally signed, so Windows may show a warning: *More info*, then *Run anyway*.
 
@@ -118,7 +119,14 @@ The first build takes a few minutes. `python recomp.py` lists every command.
 
 ## Package for players
 
-`python recomp.py package` builds `build/pacote/DemonsCrest-Recomp.zip`: one program that asks for the player's own ROM, recompiles the game to native x64 code in memory (copy-and-patch, about 0.1 s) and runs it. There is no interpreter loop, no compiler to install and no other program running. No ROM data is included, and only the original American ROM is accepted.
+`python recomp.py package` builds `build/pacote/DemonsCrest-Recomp-VERSION.zip`: the program plus a Clang compiler. On the player's computer, it:
+
+1. asks for the ROM and checks that it is the original American one;
+2. translates the game code from 65816 to C (`src/traduz.c`, about 7 MB of C);
+3. compiles it with Clang and links everything into `jogo.dll` (`src/compila.c`);
+4. runs the compiled game next to the interpreter for 900 frames as a check, and opens it.
+
+The C goes from memory straight to the compiler: during the build only `jogo.a` (deleted right after) and `jogo.dll` touch the disk, one at a time, at about 2 MB per second. The zip contains no ROM data. `python recomp.py testpackage` uses the zip as a player would.
 
 ## Keys
 
@@ -152,7 +160,7 @@ Thanks to the playtesters: BloodDJuan, GR_Planet, Thzero_On, MetroidGameplays, A
 The randomizer comes from Demon's Crest Open Randomizer (DCOR), also by Natan Anile, with Asvel collaborating on logic and ideas; FredYeye's work served as a reference for checking, with none of its code used.
 
 Copyright (C) 2026 Natan Anile. This program is free software under the [GNU General Public License, version 3](LICENSE), and comes with no warranty.
-What comes from others keeps its own license: `nucleo/` is adapted from LakeSnes, by angelo_wf and contributors (MIT, `nucleo/LICENSE.txt`), and the window font is Roboto (Apache 2.0, `pacote/fontes/`). SDL2 (zlib) is downloaded during the build.
+What comes from others keeps its own license: `nucleo/` is adapted from LakeSnes, by angelo_wf and contributors (MIT, `nucleo/LICENSE.txt`), and the window font is Roboto (Apache 2.0, `pacote/fontes/`). SDL2 (zlib) and Clang/LLVM (Apache 2.0 with LLVM exceptions) are downloaded during the build.
 The YouTube and Twitch logos belong to their owners and are only used to link to the channels.
 
 Demon's Crest is a trademark of Capcom. All rights reserved. This is a non-profit fan project; the license does not cover the game, which is not included.

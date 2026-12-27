@@ -17,7 +17,7 @@ BEGIN
       VALUE "FileVersion", "1.3.0"
       VALUE "ProductName", "Demon's Crest Recomp"
       VALUE "ProductVersion", "1.3.0"
-      VALUE "OriginalFilename", "DemonsCrest.exe"
+      VALUE "OriginalFilename", "DemonsCrest-1.3.0.exe"
     END
   END
   BLOCK "VarFileInfo"
