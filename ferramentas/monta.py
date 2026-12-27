@@ -102,7 +102,7 @@ def monta(rom, sai):
                 raise
         diz('P 910 LIGA')
         lista, dll = os.path.join(obra, 'objetos.txt'), os.path.join(obra, 'jogo.dll')
-        open(lista, 'w', encoding='utf-8').write('\n'.join('"%s"' % obj(f).replace('\\', '/') for f in fontes + ['modulo.c']))
+        open(lista, 'w', encoding='utf-8').write('\n'.join('"%s"' % obj(f).replace('\\', '/') for f in fontes + ['modulo.c']) + '\n"%s"' % os.path.join(FONTE, 'src', 'modulo.res').replace('\\', '/'))
         roda([LLD, '-m', 'i386pep', '-shared', '-s', '--no-insert-timestamp', '--entry=entrada', '-o', dll, '@' + lista])
         diz('P 930 CONFERE')                                                  # traduzido x interpretado: a montagem só vale se os dois derem o mesmo jogo
         r = subprocess.run([captura, rom, '--modo', 'compara', '--quadros', '900'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

@@ -157,7 +157,7 @@ def arte():
     roda([sys.executable, 'ferramentas/arte.py', 'saida', 'gerado/arte.h'])
 
 
-FONTES_PACOTE = {'nucleo': ('.h', 'cpu.c'), 'src': ('.h', 'modulo.c'), 'dados': ('instrucoes.csv', 'saida_mx.csv', 'nomes.csv', 'faltas.txt', 'ganchos.txt'), 'ferramentas': ('traduz.py', 'arte.py', 'monta.py')}
+FONTES_PACOTE = {'nucleo': ('.h', 'cpu.c'), 'src': ('.h', 'modulo.c', 'recurso.rc'), 'dados': ('instrucoes.csv', 'saida_mx.csv', 'nomes.csv', 'faltas.txt', 'ganchos.txt'), 'ferramentas': ('traduz.py', 'arte.py', 'monta.py')}
 
 
 def fontes_pacote():
@@ -199,7 +199,9 @@ def compila():
         if c == 'src/main.c':
             n.append('  extra = /I%s/include' % sdl)
     base = ' '.join(map(obj, comuns + jogo))
-    n += ['rule rc', '  command = rc /nologo /fo$out $in', 'build build/obj/recurso.res: rc src/recurso.rc | dados/icone.ico src/programa.manifest']
+    n += ['rule rc', '  command = rc /nologo /dPECA=$peca /fo$out $in']
+    for k, r in enumerate(('recurso', 'captura', 'modulo')):
+        n += ['build build/obj/%s.res: rc src/recurso.rc | dados/icone.ico src/programa.manifest' % r, '  peca = %d' % k]
     n += ['build build/dc_teste.exe: link %s %s' % (base, obj('src/teste.c')),
           'build build/DemonsCrest.exe: link %s %s %s build/obj/recurso.res' % (base, obj('src/menu.c'), obj('src/main.c')),
           '  libs = /SUBSYSTEM:WINDOWS /MANIFEST:NO /LIBPATH:%s/lib/x64 SDL2main.lib SDL2.lib shell32.lib' % sdl,
@@ -211,7 +213,7 @@ def compila():
         n += ['build %s: cc %s | %s' % (objp(c), c, ' '.join(x for x in dep[c] if x != 'gerado/arte.h')), '  cflags = $cpacote',
               '  extra = ' + ('/I%s/include' % sdl if c in ('src/main.c', 'src/montador.c') else '/DDC_VERSAO=%s' % versao_pacote() if c == 'src/carrega.c' else '')]
     base = ' '.join(map(objp, comuns + ['src/carrega.c']))
-    n += ['build build/pacote_bin/captura.exe: link %s %s' % (base, objp('src/teste.c')),
+    n += ['build build/pacote_bin/captura.exe: link %s %s build/obj/captura.res' % (base, objp('src/teste.c')), '  libs = /MANIFEST:NO',
           'build build/pacote_bin/DemonsCrest.exe: link %s %s build/obj/recurso.res' % (base, ' '.join(map(objp, ['src/montador.c', 'src/menu.c', 'src/main.c']))),
           '  libs = /SUBSYSTEM:WINDOWS /MANIFEST:NO /LIBPATH:%s/lib/x64 SDL2main.lib SDL2.lib shell32.lib user32.lib gdi32.lib comdlg32.lib' % sdl, '']
     open('build.ninja', 'w', encoding='utf-8', newline='\n').write('\n'.join(n))
@@ -651,11 +653,11 @@ def pacote():
     import zipfile
     traduz()
     compila()
-    ninja('build/pacote_bin/captura.exe build/pacote_bin/DemonsCrest.exe')
+    ninja('build/pacote_bin/captura.exe build/pacote_bin/DemonsCrest.exe build/obj/modulo.res')
     clang, py = baixa('clang'), baixa('python')
     limpa(os.path.dirname(PACOTE))
     s = PACOTE + '/sistema/'
-    copia = [('build/pacote_bin/DemonsCrest.exe', ''), (SDL + '/lib/x64/SDL2.dll', ''), ('pacote/LEIA-ME.txt', ''), ('pacote/README.txt', ''), ('build/pacote_bin/captura.exe', 'sistema/'), ('dados/config_padrao.ini', 'sistema/')]
+    copia = [('build/pacote_bin/DemonsCrest.exe', ''), (SDL + '/lib/x64/SDL2.dll', ''), ('pacote/LEIA-ME.txt', ''), ('pacote/README.txt', ''), ('build/pacote_bin/captura.exe', 'sistema/'), ('dados/config_padrao.ini', 'sistema/'), ('build/obj/modulo.res', 'sistema/fonte/src/')]
     copia += [(f, 'sistema/fonte/' + os.path.dirname(f) + '/') for f in fontes_pacote()]
     copia += [('pacote/fontes/' + f, 'sistema/fontes/') for f in os.listdir('pacote/fontes') if f.endswith('.ttf')]
     copia += [(clang + '/bin/' + f, 'sistema/clang/bin/') for f in ('ld.lld.exe', 'libLLVM-23.dll', 'libclang-cpp.dll', 'libc++.dll', 'libunwind.dll')] + [(clang + '/bin/clang-23.exe', 'sistema/clang/bin/clang.exe')]

@@ -155,19 +155,22 @@ static bool comeca(const char* rom) {
   HANDLE escrita, nada = CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, NULL);
   if(!CreatePipe(&cano, &escrita, &sa, 0)) return false;
   SetHandleInformation(cano, HANDLE_FLAG_INHERIT, 0);
-  STARTUPINFOW si = {.cb = sizeof si, .dwFlags = STARTF_USESTDHANDLES, .hStdInput = nada, .hStdOutput = escrita, .hStdError = nada};
+  STARTUPINFOEXW si = {.StartupInfo = {.cb = sizeof si, .dwFlags = STARTF_USESTDHANDLES, .hStdInput = nada, .hStdOutput = escrita, .hStdError = nada}};
   PROCESS_INFORMATION pi;
   grupo = CreateJobObjectW(NULL, NULL);              // fechou a janela no meio: a montagem inteira para junto
   JOBOBJECT_EXTENDED_LIMIT_INFORMATION lim = {.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE};
   SetInformationJobObject(grupo, JobObjectExtendedLimitInformation, &lim, sizeof lim);
   static wchar_t w[3000];
   MultiByteToWideChar(CP_UTF8, 0, cmd, -1, w, 3000);
-  bool ok = CreateProcessW(NULL, w, NULL, NULL, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED, NULL, largo(pasta), &si, &pi);
+  // já nasce no grupo: criar congelado, prender e soltar é a sequência que malware usa, e em 26/12/2026 o Kaspersky de um amigo desconfiou do programa
+  static union { char bytes[256]; void* alinha; } lista;
+  SIZE_T tam = sizeof lista;
+  si.lpAttributeList = (LPPROC_THREAD_ATTRIBUTE_LIST) &lista;
+  bool ok = InitializeProcThreadAttributeList(si.lpAttributeList, 1, 0, &tam) && UpdateProcThreadAttribute(si.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST, &grupo, sizeof grupo, NULL, NULL)
+    && CreateProcessW(NULL, w, NULL, NULL, TRUE, CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT, NULL, largo(pasta), &si.StartupInfo, &pi);
   CloseHandle(escrita);
   CloseHandle(nada);
   if(!ok) { CloseHandle(cano); CloseHandle(grupo); return false; }
-  AssignProcessToJobObject(grupo, pi.hProcess);
-  ResumeThread(pi.hThread);
   CloseHandle(pi.hThread);
   processo = pi.hProcess;
   return true;
