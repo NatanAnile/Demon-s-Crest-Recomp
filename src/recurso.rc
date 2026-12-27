@@ -1,28 +1,11 @@
-// Identificação dos três arquivos nossos: PECA 0 = DemonsCrest.exe, 1 = captura.exe, 2 = jogo.dll
 #include <winver.h>
-#if PECA == 0
-#define DESCRICAO "Demon's Crest - native recompilation"
-#define ARQUIVO "DemonsCrest.exe"
-#elif PECA == 1
-#define DESCRICAO "Demon's Crest Recomp - build helper (menu art and self test)"
-#define ARQUIVO "captura.exe"
-#else
-#define DESCRICAO "Demon's Crest Recomp - game code built on this computer from the user's ROM"
-#define ARQUIVO "jogo.dll"
-#endif
-#if PECA != 2
 1 ICON "../dados/icone.ico"
 1 24 "programa.manifest"
-#endif
 1 VERSIONINFO
-FILEVERSION 1,0,1,0
-PRODUCTVERSION 1,0,1,0
+FILEVERSION 1,2,2,0
+PRODUCTVERSION 1,2,2,0
 FILEOS VOS_NT_WINDOWS32
-#if PECA == 2
-FILETYPE VFT_DLL
-#else
 FILETYPE VFT_APP
-#endif
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
@@ -30,11 +13,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Natan Anile"
       VALUE "LegalCopyright", "Copyright (C) 2026 Natan Anile - GPL-3.0"
-      VALUE "FileDescription", DESCRICAO
-      VALUE "FileVersion", "1.0.1"
+      VALUE "FileDescription", "Demon's Crest - native recompilation"
+      VALUE "FileVersion", "1.2.2"
       VALUE "ProductName", "Demon's Crest Recomp"
-      VALUE "ProductVersion", "1.0.1"
-      VALUE "OriginalFilename", ARQUIVO
+      VALUE "ProductVersion", "1.2.2"
+      VALUE "OriginalFilename", "DemonsCrest.exe"
     END
   END
   BLOCK "VarFileInfo"

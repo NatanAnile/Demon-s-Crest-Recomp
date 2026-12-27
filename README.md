@@ -5,6 +5,13 @@
 The original SNES game code is translated to C ahead of time and compiled into a native Windows program. Video, DMA and sound hardware come from
 [LakeSnes](https://github.com/angelo-wf/LakeSnes) (MIT). **No game data is included: you need your own Demon's Crest (USA) ROM.**
 
+## Play
+
+1. Download `DemonsCrest-Recomp.zip` from [Releases](https://github.com/NatanAnile/Demon-s-Crest-Recomp/releases) and extract it to a folder of your own.
+2. Open `DemonsCrest.exe` and choose your ROM. Only the original American one works; modified ROMs and other regions are refused.
+
+Nothing to install, no internet needed. Requires 64-bit Windows 10 (1903) or newer. The program is not digitally signed, so Windows may show a warning: *More info*, then *Run anyway*.
+
 ## Features
 
 - In-game style menu with tabs, drawn at build time from your own ROM: full screen, window size, volume, music and sound effects on/off, language (English/Portuguese) and extras.
@@ -30,7 +37,7 @@ The first build takes a few minutes. `python recomp.py` lists every command.
 
 ## Package for players
 
-`python recomp.py package` builds `build/pacote/DemonsCrest-Recomp.zip`: one program that asks for the player's own ROM, builds the game on their computer (Clang and Python are bundled) and opens it. No ROM data is included, and only the original American ROM is accepted.
+`python recomp.py package` builds `build/pacote/DemonsCrest-Recomp.zip`: one program that asks for the player's own ROM, recompiles the game to native x64 code in memory (copy-and-patch, about 0.1 s) and runs it. There is no interpreter loop, no compiler to install and no other program running. No ROM data is included, and only the original American ROM is accepted.
 
 ## Keys
 
@@ -57,8 +64,10 @@ Source comments are in Portuguese.
 
 Created by **Natan Anile** ([YouTube](https://www.youtube.com/@NatanAnile), [Twitch](https://www.twitch.tv/natan_anile)). Programming assistance: Claude Opus 5.6.
 
+Thanks to the playtesters: BloodDJuan, GR_Planet, Thzero_On, MetroidGameplays, Asvel21.
+
 Copyright (C) 2026 Natan Anile. This program is free software under the [GNU General Public License, version 3](LICENSE), and comes with no warranty.
-What comes from others keeps its own license: `nucleo/` is adapted from LakeSnes, by angelo_wf and contributors (MIT, `nucleo/LICENSE.txt`), and the window font is Roboto (Apache 2.0, `pacote/fontes/`). SDL2 (zlib), Clang/LLVM and Python are downloaded during the build.
+What comes from others keeps its own license: `nucleo/` is adapted from LakeSnes, by angelo_wf and contributors (MIT, `nucleo/LICENSE.txt`), and the window font is Roboto (Apache 2.0, `pacote/fontes/`). SDL2 (zlib) is downloaded during the build.
 The YouTube and Twitch logos belong to their owners and are only used to link to the channels.
 
 Demon's Crest is a trademark of Capcom. All rights reserved. This is a non-profit fan project; the license does not cover the game, which is not included.

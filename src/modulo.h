@@ -1,29 +1,29 @@
-// Pacote pra outras pessoas: o jogo traduzido fica numa jogo.dll, montada no PC de quem joga a partir da ROM dela (ferramentas/monta.py).
-// DC_MODULO = compilando a jogo.dll (Clang, sem biblioteca C); DC_CARREGA = programa que abre a jogo.dll. Sem os dois, é tudo um programa só (recomp.py compila).
+// Pacote pra outras pessoas (DC_PACOTE): vai sem nada da ROM e recompila o jogo no PC da pessoa, sem compilador. O programa leva o molde de cada instrução em
+// código de máquina (gerado/moldes.c) e só os endereços do jogo (gerado/lista.c). Ao abrir, src/monta.c lê a ROM uma vez e gera o jogo inteiro em código
+// nativo, na memória; dali em diante o processador roda esse código. Não cria arquivo executável nem abre outro programa.
+// Sem DC_PACOTE é o programa de um PC só, com o jogo traduzido pra C (recomp.py compila).
 #pragma once
+#include <stddef.h>
 #include "rt.h"
 
-#ifndef DC_VERSAO
-#define DC_VERSAO 0                                  // soma dos fontes: programa e jogo.dll de versões diferentes não se misturam
-#endif
-
-typedef struct {                                     // o que o código traduzido pede pro programa
-  void (*busca)(Snes*, uint32_t, uint8_t);
-  uint8_t (*le)(void*, uint32_t);
-  void (*escreve)(void*, uint32_t, uint8_t);
-  void (*ocioso)(void*, bool);
-  bool (*gancho)(Snes*, uint32_t);
-} RtServicos;
-
 typedef struct { const uint32_t* px; int l, a; } RtFigura;
-typedef struct { RtFigura placa, painel, brasao, cursor; const uint8_t (*fonte)[8][8]; const uint32_t* fonte_cor; uint32_t marrom; } RtArte;
-typedef struct { uint32_t versao, tam_snes, tam_cpu; int n_entradas; const RtFuncao* funcoes; const RtEntrada* entradas; RtArte arte; } RtModulo;
-typedef const RtModulo* (*RtAbre)(const RtServicos*);          // a única função exportada: dc_abre
+typedef struct { RtFigura placa, painel, brasao, cursor; const uint8_t (*fonte)[8][8]; uint32_t fonte_cor[4], marrom; } RtArte;
 
-#ifdef DC_CARREGA
-extern const RtModulo* rt_modulo;                    // NULL enquanto não abrir: só o modo interpretado funciona
-bool rt_abre_modulo(const char* arquivo);            // NULL = jogo.dll ao lado do programa
-#define rt_funcoes (rt_modulo->funcoes)
-#define rt_entradas (rt_modulo->entradas)
-#define rt_n_entradas (rt_modulo ? rt_modulo->n_entradas : 0)
-#endif
+// Molde: código de máquina com buracos. Buraco: posição, se é distância (pulo ou chamada) ou valor, e o que entra ali (a ordem é a do moldes.py).
+enum { Q_END, Q_BYTES, Q_ALVO_PC, Q_PROX, Q_ALVO, Q_SERVICOS };
+typedef struct { uint16_t pos; uint8_t distancia, quem; } RtBuraco;
+typedef struct { uint32_t ini, tam, buraco; uint8_t n; } RtMolde;
+enum { M_ENTRA, M_SAI, M_GANCHO, M_INSTRUCAO };              // depois, instrução x 4 + (M << 1 | X)
+extern const uint8_t rt_molde_codigo[];
+extern const RtBuraco rt_buracos[];
+extern const RtMolde rt_moldes[];
+extern const uint8_t rt_lista[];                     // diferenças entre os endereços << 2 | MX, em 7 bits por byte; 0 = fim
+
+bool rt_monta(const uint8_t* rom);                   // uma vez só; a ROM já conferida
+const void* rt_acha(uint32_t end, uint32_t mx);      // o código nativo daquele endereço; NULL = sem tradução
+extern void (*rt_entra)(Cpu* cpu, Snes* snes, const void* codigo);     // roda o código nativo até ele sair
+extern size_t rt_tam_codigo;                         // bytes de código nativo gerados
+
+extern RtArte rt_arte;
+bool arte_le(const char* arquivo);
+bool arte_faz(Snes* snes, const char* arquivo, bool (*anda)(int feito, int total));    // joga até a pausa e recorta o menu; anda = false interrompe

@@ -1,8 +1,8 @@
 #include "menu.h"
 #include "canais.h"
-#ifdef DC_CARREGA                                    // no pacote, a arte vem da jogo.dll
+#ifdef DC_PACOTE                                     // no pacote, a arte vem do arte.c
 #include "modulo.h"
-#define FIG(n) (rt_modulo->arte.n)
+#define FIG(n) (rt_arte.n)
 #define placa_px FIG(placa).px
 #define placa_l FIG(placa).l
 #define placa_a FIG(placa).a
@@ -62,11 +62,13 @@ static const struct { const char *nome, *l1, *l2; } itens[N_ITENS][2] = {
 static const Item lista_inicial[] = {IT_INICIAR, IT_OPCOES, IT_SOBRE, IT_SAIR};
 static const Item lista_sobre[] = {IT_YOUTUBE, IT_TWITCH, IT_VOLTAR};
 // Sobre: papel (em cinza) e nome (nas cores do jogo). Desenhado com 5 pontos por ponto do menu: cabe letra menor que a do jogo.
-static const struct { const char *papel[2], *nome[2]; } creditos[] = {
-  {{"AUXÍLIO DE PROGRAMAÇÃO", "PROGRAMMING ASSISTANCE"}, {"CLAUDE OPUS 5.6", "CLAUDE OPUS 5.6"}},
-  {{"BASE DO CONSOLE", "CONSOLE CORE"}, {"LAKESNES, DE ANGELO_WF", "LAKESNES, BY ANGELO_WF"}},
-  {{"JANELA, SOM E CONTROLE", "WINDOW, SOUND AND GAMEPAD"}, {"SDL2", "SDL2"}},
+static const struct { const char *papel[2], *nome[2]; int meio, y, tam; } creditos[] = {
+  {{"AUXÍLIO DE PROGRAMAÇÃO", "PROGRAMMING ASSISTANCE"}, {"CLAUDE OPUS 5.6", "CLAUDE OPUS 5.6"}, 128, 84, 4},
+  {{"BASE DO CONSOLE", "CONSOLE CORE"}, {"LAKESNES, DE ANGELO_WF", "LAKESNES, BY ANGELO_WF"}, 80, 105, 3},
+  {{"JANELA E SOM", "WINDOW AND SOUND"}, {"SDL2", "SDL2"}, 188, 105, 3},
+  {{"AGRADECIMENTOS AOS PLAYTESTERS", "THANKS TO THE PLAYTESTERS"}, {"BLOODDJUAN, GR_PLANET, THZERO_ON,", "BLOODDJUAN, GR_PLANET, THZERO_ON,"}, 128, 123, 3},
 };
+static const char* creditos_resto = "METROIDGAMEPLAYS, ASVEL21";          // a segunda linha dos playtesters
 static const char* aviso_legal[2][4] = {{"DEMON'S CREST É MARCA REGISTRADA DA CAPCOM.", "TODOS OS DIREITOS ESTÃO RESERVADOS.", "ESSE É UM PROJETO DE FÃ", "E SEM FINS LUCRATIVOS."},
   {"DEMON'S CREST IS A TRADEMARK OF CAPCOM.", "ALL RIGHTS RESERVED.", "THIS IS A NON PROFIT FAN PROJECT.", ""}};
 static const Item lista_geral[] = {IT_TELA_CHEIA, IT_ESCALA, IT_IDIOMA, IT_VOLTAR, IT_REINICIAR, IT_SAIR};     // as duas últimas só com o jogo aberto
@@ -482,10 +484,11 @@ void menu_desenha_sobre(uint32_t* px, const Config* c) {
   fino("NATAN ANILE", 106, 66, 5, true);
   for(int i = 0; i < 2; i++) icone_canal(i, cursor == i);
   for(int i = 0; i < (int) (sizeof creditos / sizeof *creditos); i++) {
-    fino(creditos[i].papel[en], 128, 85 + i * 20, 3, false);
-    fino(creditos[i].nome[en], 128, 92 + i * 20, 4, true);
+    fino(creditos[i].papel[en], creditos[i].meio, creditos[i].y, 3, false);
+    fino(creditos[i].nome[en], creditos[i].meio, creditos[i].y + 7, creditos[i].tam, true);
   }
-  for(int i = 0; i < 4; i++) fino(aviso_legal[en][i], 128, 147 + i * 8, 3, false);
+  fino(creditos_resto, 128, 138, 3, true);
+  for(int i = 0; i < 4; i++) fino(aviso_legal[en][i], 128, 149 + i * 8, 3, false);
   fino(en ? "BACK" : "VOLTAR", 128, 189, 5, cursor == 2);
   if(cursor == 2) { esc = 5; ox = oy = 0; figura(cursor_px, cursor_l, cursor_a, 128 - (en ? 16 : 24) - cursor_l - 2 - (relogio / 20 & 1), 195 - cursor_a); }
   esc = 1;

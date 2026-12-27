@@ -5,6 +5,13 @@
 O código original do jogo de SNES é traduzido pra C e compilado como programa nativo do Windows. Vídeo, DMA e som vêm do
 [LakeSnes](https://github.com/angelo-wf/LakeSnes) (MIT). **Nenhum dado do jogo vem junto: é preciso ter a sua ROM Demon's Crest (USA).**
 
+## Jogar
+
+1. Baixe o `DemonsCrest-Recomp.zip` em [Releases](https://github.com/NatanAnile/Demon-s-Crest-Recomp/releases) e extraia numa pasta sua.
+2. Abra o `DemonsCrest.exe` e escolha a sua ROM. Só a americana original serve; ROM modificada e de outras regiões são recusadas.
+
+Não precisa instalar nada nem ter internet. Precisa de Windows 10 (1903) ou mais novo, de 64 bits. O programa não tem assinatura digital, então o Windows pode avisar: *Mais informações* e *Executar assim mesmo*.
+
 ## O que tem
 
 - Menu em abas com a cara do jogo, montado na compilação a partir da sua ROM: tela cheia, tamanho da janela, volume, música e efeitos, idioma (português/inglês) e extras.
@@ -30,7 +37,7 @@ A primeira compilação leva alguns minutos. `python recomp.py` lista os comando
 
 ## Pacote pra quem só quer jogar
 
-`python recomp.py pacote` gera `build/pacote/DemonsCrest-Recomp.zip`: um programa só, que pede a ROM da pessoa, monta o jogo no computador dela (Clang e Python vão junto) e abre. Não leva nada da ROM, e só a americana original é aceita.
+`python recomp.py pacote` gera `build/pacote/DemonsCrest-Recomp.zip`: um programa só, que pede a ROM da pessoa, recompila o jogo em código nativo x64, na memória (técnica copy-and-patch, cerca de 0,1 s), e roda esse código. Não interpreta a ROM, não precisa de compilador e não abre outro programa. Não leva nada da ROM, e só a americana original é aceita.
 
 ## Teclas
 
@@ -51,8 +58,10 @@ Dá pra trocar as teclas do jogo, da troca de crest, de salvar, carregar, vaga e
 
 Criado por **Natan Anile** ([YouTube](https://www.youtube.com/@NatanAnile), [Twitch](https://www.twitch.tv/natan_anile)). Auxílio de programação: Claude Opus 5.6.
 
+Agradecimentos aos playtesters: BloodDJuan, GR_Planet, Thzero_On, MetroidGameplays, Asvel21.
+
 Copyright (C) 2026 Natan Anile. Este programa é software livre sob a [GNU General Public License, versão 3](LICENSE), e não tem garantia.
-O que é de outros mantém a licença própria: o `nucleo/` é adaptado do LakeSnes, de angelo_wf e colaboradores (MIT, `nucleo/LICENSE.txt`), e a fonte da janela é a Roboto (Apache 2.0, `pacote/fontes/`). SDL2 (zlib), Clang/LLVM e Python são baixados na montagem.
+O que é de outros mantém a licença própria: o `nucleo/` é adaptado do LakeSnes, de angelo_wf e colaboradores (MIT, `nucleo/LICENSE.txt`), e a fonte da janela é a Roboto (Apache 2.0, `pacote/fontes/`). O SDL2 (zlib) é baixado na montagem.
 Os logotipos do YouTube e da Twitch são dos seus donos e servem só de link pros canais.
 
 Demon's Crest é marca registrada da Capcom. Todos os direitos estão reservados. Esse é um projeto de fã e sem fins lucrativos; a licença não cobre o jogo, que não vem junto.

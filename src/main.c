@@ -82,13 +82,18 @@ static void le_config(void) {
   if(cfg.volume > 100) cfg.volume = 100;
 }
 
-// Troca só as linhas das opções e deixa o resto do arquivo (ROM, comentários) como estava.
+// Troca só as linhas das opções e deixa o resto do arquivo (ROM, comentários) como estava. Lê tudo, fecha e escreve de uma vez.
+// Só uma vez, depois que a pessoa para de mexer: trocar o arquivo a cada toque (18 vezes segurando o volume) é o que ransomware faz, e o Kaspersky apagava o programa.
+static Uint32 config_mudou;                          // quando mudou pela última vez; 0 = nada pra gravar
+static void muda_config(void) { config_mudou = SDL_GetTicks() | 1; }
 static void grava_config(void) {
-  char l[700], temp[300], chave[64], valor[64];
+  static char novo[65536];
+  char l[700], chave[64], valor[64];
   bool feita[N_CHAVES] = {false};
-  snprintf(temp, sizeof temp, "%s.novo", arq_config);
-  FILE *f = fopen(arq_config, "r"), *g = fopen(temp, "w");
-  if(!g) { if(f) fclose(f); return; }
+  int n = 0;
+#define POE(...) do { int q = snprintf(novo + n, sizeof novo - n, __VA_ARGS__); if(q < 0 || q >= (int) sizeof novo - n) { if(f) fclose(f); return; } n += q; } while(0)
+  config_mudou = 0;
+  FILE* f = fopen(arq_config, "r");
   while(f && fgets(l, sizeof l, f)) {
     l[strcspn(l, "\r\n")] = 0;
     int k = 0;
@@ -96,12 +101,14 @@ static void grava_config(void) {
       chave_valor(k, chave, valor, sizeof chave);
       if(strlen(chave) == strcspn(l, "=") && !strncmp(l, chave, strlen(chave))) break;
     }
-    if(k < N_CHAVES) { if(!feita[k]) fprintf(g, "%s=%s\n", chave, valor); feita[k] = true; }
-    else fprintf(g, "%s\n", l);
+    if(k < N_CHAVES) { if(!feita[k]) POE("%s=%s\n", chave, valor); feita[k] = true; }
+    else POE("%s\n", l);
   }
-  for(int k = 0; k < N_CHAVES; k++) if(!feita[k]) { chave_valor(k, chave, valor, sizeof chave); fprintf(g, "%s=%s\n", chave, valor); }
+  for(int k = 0; k < N_CHAVES; k++) if(!feita[k]) { chave_valor(k, chave, valor, sizeof chave); POE("%s=%s\n", chave, valor); }
+#undef POE
   if(f) fclose(f);
-  if(fclose(g) == 0) MoveFileExA(temp, arq_config, MOVEFILE_REPLACE_EXISTING);
+  f = fopen(arq_config, "w");
+  if(f) { fwrite(novo, 1, n, f); fclose(f); }
 }
 
 // ------------------------------------------------------------------ nomes de tecla e de botão pro menu (a fonte só tem A-Z, 0-9 e pouca pontuação)
@@ -325,53 +332,89 @@ static char aviso[80];
 static int aviso_n;                                  // atualizações da tela que o aviso ainda fica
 #define AVISA(...) (snprintf(aviso, sizeof aviso, __VA_ARGS__), aviso_n = 110)
 
+// REGRA: o que a pessoa pode repetir à vontade fica na memória. Salvar e carregar nunca tocam no disco na hora: cada vaga é lida uma
+// vez, no primeiro uso, e gravada depois que ela para de mexer. Trocar arquivo a cada toque é o que ransomware faz, e o Kaspersky apagava o programa.
+static struct { uint8_t* d; int tam; bool lida, mudou; SYSTEMTIME hora; } vagas[5];     // 1 a 4
+static Uint32 vaga_mudou;                            // quando a última mudou; 0 = nada pra gravar
+
 static void nome_estado(int vaga, char* nome, int tam) { snprintf(nome, tam, "salvos/estado%d.dc", vaga); }
 
-static void salva_estado(int vaga) {                 // grava ao lado e só então troca: uma queda no meio não estraga o que já havia
-  char nome[40], novo[48];
+static void le_vaga(int vaga) {
+  char nome[40];
+  WIN32_FILE_ATTRIBUTE_DATA a;
+  SYSTEMTIME u;
+  if(vagas[vaga].lida) return;
+  vagas[vaga].lida = true;
   nome_estado(vaga, nome, sizeof nome);
-  snprintf(novo, sizeof novo, "%s.novo", nome);
-  _mkdir("salvos");
-  uint8_t* d = malloc(1 << 20);
-  int t = snes_saveState(snes, d);
-  FILE* f = fopen(novo, "wb");
-  bool ok = f && fwrite(d, 1, t, f) == (size_t) t;
-  if(f) ok = fclose(f) == 0 && ok;
-  free(d);
-  ok = ok && MoveFileExA(novo, nome, MOVEFILE_REPLACE_EXISTING);
-  grav_nota("SALVA vaga %d: %s", vaga, ok ? "ok" : "falhou");
-  if(ok) AVISA(T("SALVO NA VAGA %d", "SAVED IN SLOT %d"), vaga);
-  else AVISA(T("NÃO SALVOU: VAGA %d", "NOT SAVED: SLOT %d"), vaga);
+  vagas[vaga].d = rt_le_arquivo(nome, &vagas[vaga].tam);
+  if(vagas[vaga].d && GetFileAttributesExA(nome, GetFileExInfoStandard, &a) && FileTimeToSystemTime(&a.ftLastWriteTime, &u)) SystemTimeToTzSpecificLocalTime(NULL, &u, &vagas[vaga].hora);
+}
+
+static void grava_vagas(void) {
+  vaga_mudou = 0;
+  for(int i = 1; i <= 4; i++) {
+    char nome[40];
+    if(!vagas[i].mudou) continue;
+    vagas[i].mudou = false;
+    nome_estado(i, nome, sizeof nome);
+    _mkdir("salvos");
+    FILE* f = fopen(nome, "wb");
+    bool ok = f && fwrite(vagas[i].d, 1, vagas[i].tam, f) == (size_t) vagas[i].tam;
+    if(f) ok = fclose(f) == 0 && ok;
+    grav_nota("GRAVA vaga %d: %s", i, ok ? "ok" : "falhou");
+    if(!ok) AVISA(T("VAGA %d NÃO FOI PRO DISCO", "SLOT %d NOT WRITTEN"), i);
+  }
+}
+
+static void salva_estado(int vaga) {
+  static uint8_t* novo;
+  if(!novo) novo = malloc(1 << 20);
+  int t = novo ? snes_saveState(snes, novo) : 0;
+  uint8_t* d = t ? malloc(t) : NULL;
+  grav_nota("SALVA vaga %d: %s", vaga, d ? "ok" : "falhou");
+  if(!d) { AVISA(T("NÃO SALVOU: VAGA %d", "NOT SAVED: SLOT %d"), vaga); return; }
+  memcpy(d, novo, t);
+  free(vagas[vaga].d);
+  vagas[vaga].d = d;
+  vagas[vaga].tam = t;
+  vagas[vaga].lida = vagas[vaga].mudou = true;
+  GetLocalTime(&vagas[vaga].hora);
+  vaga_mudou = SDL_GetTicks() | 1;
+  AVISA(T("SALVO NA VAGA %d", "SAVED IN SLOT %d"), vaga);
 }
 
 static void carrega_estado(int vaga) {
-  char nome[40];
-  int t;
-  nome_estado(vaga, nome, sizeof nome);
-  uint8_t* d = rt_le_arquivo(nome, &t);
-  bool ok = d && snes_loadState(snes, d, t);
+  le_vaga(vaga);
+  uint8_t* d = vagas[vaga].d;
+  bool ok = d && snes_loadState(snes, d, vagas[vaga].tam);
   if(ok) grav_estado(snes);
   som_lido = snes->apu->dsp->sampleOffset;
   grav_nota("CARREGA vaga %d: %s", vaga, ok ? "ok" : d ? "falhou" : "vazia");
   if(ok) AVISA(T("VAGA %d CARREGADA", "SLOT %d LOADED"), vaga);
   else if(d) AVISA(T("NÃO CARREGOU: VAGA %d", "NOT LOADED: SLOT %d"), vaga);
   else AVISA(T("VAGA %d ESTÁ VAZIA", "SLOT %d IS EMPTY"), vaga);
-  free(d);
 }
 
 static void mostra_vaga(int vaga) {                  // com a hora do que está guardado nela
-  char nome[40];
-  WIN32_FILE_ATTRIBUTE_DATA a;
-  SYSTEMTIME u, h;
-  nome_estado(vaga, nome, sizeof nome);
-  if(GetFileAttributesExA(nome, GetFileExInfoStandard, &a) && FileTimeToSystemTime(&a.ftLastWriteTime, &u) && SystemTimeToTzSpecificLocalTime(NULL, &u, &h))
-    AVISA(T("VAGA %d: SALVA %02d:%02d", "SLOT %d: SAVED %02d:%02d"), vaga, h.wHour, h.wMinute);
+  le_vaga(vaga);
+  if(vagas[vaga].d) AVISA(T("VAGA %d: SALVA %02d:%02d", "SLOT %d: SAVED %02d:%02d"), vaga, vagas[vaga].hora.wHour, vagas[vaga].hora.wMinute);
   else AVISA(T("VAGA %d: VAZIA", "SLOT %d: EMPTY"), vaga);
+}
+
+// Leva pro disco o que ficou na memória: 3 s depois da última mudança e no máximo uma vez a cada 30 s. Ao sair, leva o que faltar.
+static void grava_pendencias(bool saindo) {
+  static Uint32 ultima;
+  Uint32 agora = SDL_GetTicks();
+  if(!saindo && ((!config_mudou && !vaga_mudou) || (ultima && agora - ultima < 30000) || (config_mudou && agora - config_mudou < 3000) || (vaga_mudou && agora - vaga_mudou < 3000))) return;
+  ultima = agora | 1;
+  if(config_mudou) grava_config();
+  if(vaga_mudou) grava_vagas();
 }
 
 static LONG WINAPI caiu(EXCEPTION_POINTERS* e) {     // o programa quebrou: anota onde o jogo estava antes de fechar
   grav_nota("CAIU codigo %08lX em %02X:%04X area %d", e->ExceptionRecord->ExceptionCode, snes->cpu->k, snes->cpu->pc, snes->ram[0x8D] / 2);
   grav_descarrega();
+  grava_pendencias(true);                            // o que ela salvou nesta partida não se perde
   return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -379,12 +422,14 @@ int main(int argc, char** argv) {
   char* base = SDL_GetBasePath();
   if(base) _chdir(base);                             // config.ini, salvos e faltas.txt ficam ao lado do exe
   int vaga = 1, abre_vaga = 0;                       // --vaga N: abre já com o estado salvo na vaga N
+  bool spam = false;
   bool direto = false;                               // --direto: pula o menu inicial
   const char *rom = NULL, *arq_ritmo = NULL;         // --ritmo arq: tempo de cada atualização da tela, pra procurar engasgo
   for(int i = 1; i < argc; i++) {
     bool tem = i + 1 < argc;
     if(!strcmp(argv[i], "--oculta")) oculta = true;  // roda tudo sem mostrar a janela
     else if(!strcmp(argv[i], "--direto")) direto = true;
+    else if(!strcmp(argv[i], "--spam")) spam = true;    // teste: salva e carrega sem parar e mexe na configuração, no ritmo de verdade
     else if(!strcmp(argv[i], "--vaga") && tem) { abre_vaga = atoi(argv[++i]); direto = true; }
     else if(!strcmp(argv[i], "--config") && tem) arq_config = argv[++i];
     else if(!strcmp(argv[i], "--roteiro") && tem) roteiro = argv[++i];
@@ -392,7 +437,7 @@ int main(int argc, char** argv) {
     else if(!strcmp(argv[i], "--segura") && tem) rot_tecla = SDL_GetScancodeFromName(argv[++i]);      // no ritmo de verdade, com essa tecla de atalho apertada
     else if(!strcmp(argv[i], "--prova") && tem) grav_cada = (uint32_t) atoi(argv[++i]);        // teste da gravação
     else if(!strcmp(argv[i], "--ritmo") && tem) arq_ritmo = argv[++i];
-#ifdef DC_CARREGA
+#ifdef DC_PACOTE
     else if(!strcmp(argv[i], "--monta") && tem) return montador_monta(argv[++i]);        // sem tela: monta e sai
     else if(!strcmp(argv[i], "--previa") && tem) return !montador_previa(argv[++i]);
 #endif
@@ -403,7 +448,7 @@ int main(int argc, char** argv) {
   if(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER)) return erro(SDL_GetError());
   le_config();
   if(rom) snprintf(cfg.rom, sizeof cfg.rom, "%s", rom);
-#ifdef DC_CARREGA                                    // pacote: na 1ª vez pede a ROM e monta o jogo
+#ifdef DC_PACOTE                                     // pacote: na 1ª vez pede a ROM e prepara o menu
   if(!montador_prepara(cfg.rom, sizeof cfg.rom, cfg.idioma, arq_config, oculta)) { SDL_Quit(); return 1; }
 #endif
   snes = snes_init();
@@ -430,8 +475,8 @@ int main(int argc, char** argv) {
   if(gravar) {
     _mkdir("gravacoes");
     if(!grav_abre("gravacoes")) gravar = 0;
-    SetUnhandledExceptionFilter(caiu);
   }
+  SetUnhandledExceptionFilter(caiu);
   if(abre_vaga >= 1 && abre_vaga <= 4) carrega_estado(vaga = abre_vaga);
   if(direto) { liga_som(true); SDL_ShowCursor(SDL_DISABLE); } else abre_menu(MENU_INICIAL, false);
 
@@ -481,10 +526,10 @@ int main(int argc, char** argv) {
       if(k == SDLK_ESCAPE) { it.esc = true; continue; }
       if(menu_captura) { it.tecla = e.key.keysym.scancode; continue; }
       if(k == SDLK_F1) it.f1 = true;
-      if(k == SDLK_F11 || (k == SDLK_RETURN && e.key.keysym.mod & KMOD_ALT)) { cfg.tela_cheia = !cfg.tela_cheia; aplica_config(); grava_config(); }
+      if(k == SDLK_F11 || (k == SDLK_RETURN && e.key.keysym.mod & KMOD_ALT)) { cfg.tela_cheia = !cfg.tela_cheia; aplica_config(); muda_config(); }
       if(menu_tela != MENU_FECHADO) continue;        // daqui pra baixo, só com o jogo rodando
       if(k == SDLK_F12) { grav_nota("MARCA area %d", snes->ram[0x8D] / 2); AVISA(T("MARCADO", "MARKED")); }
-      if(k == SDLK_F8) { cfg.sem_lentidao = !cfg.sem_lentidao; aplica_config(); grava_config(); if(cfg.sem_lentidao) AVISA(T("SEM LENTIDÃO", "NO SLOWDOWN")); else AVISA(T("LENTIDÃO ORIGINAL", "ORIGINAL SLOWDOWN")); }
+      if(k == SDLK_F8) { cfg.sem_lentidao = !cfg.sem_lentidao; aplica_config(); muda_config(); if(cfg.sem_lentidao) AVISA(T("SEM LENTIDÃO", "NO SLOWDOWN")); else AVISA(T("LENTIDÃO ORIGINAL", "ORIGINAL SLOWDOWN")); }
       if(k == SDLK_F9) { snes->interpretador = !snes->interpretador; if(snes->interpretador) AVISA(T("INTERPRETADO", "INTERPRETED")); else AVISA(T("TRADUZIDO", "RECOMPILED")); }
       if(tecla_do_jogo(e.key.keysym.scancode)) continue;                 // P e N servem ao jogo se a pessoa quiser
       if(k == SDLK_p) { pausa = !pausa; if(pausa) AVISA(T("PAUSA", "PAUSED")); else aviso_n = 0; }
@@ -492,6 +537,7 @@ int main(int argc, char** argv) {
     }
 
     // ---------------------------------------------------------------- menu
+    if(!teste) grava_pendencias(false);
     const uint8_t* tk = SDL_GetKeyboardState(NULL);
     int b = rot_n ? rot_b : teste ? 0 : menu_tela != MENU_FECHADO ? botoes_menu(tk) : botoes_jogo(tk);
     if(menu_tela == MENU_FECHADO) b |= botoes_crest(teste ? NULL : tk, it.tecla >= 0 ? it.tecla : rot_tecla, it.botao);
@@ -519,7 +565,7 @@ int main(int argc, char** argv) {
       memcpy(cfg.teclas, teclas_padrao, sizeof cfg.teclas);
       memcpy(cfg.controle, controle_padrao, sizeof cfg.controle);
     }
-    if(acao == ACAO_MUDOU || acao == ACAO_PADRAO) { aplica_config(); grava_config(); }
+    if(acao == ACAO_MUDOU || acao == ACAO_PADRAO) { aplica_config(); muda_config(); }
     if(acao == ACAO_SAIR) roda = false;
     if(acao == ACAO_YOUTUBE || acao == ACAO_TWITCH) {
       canal = canais[acao == ACAO_TWITCH];
@@ -549,6 +595,8 @@ int main(int argc, char** argv) {
     int atalhos = 0;
     for(int i = N_BOTOES; i < N_ENTRADAS; i++)
       if(teste ? it.tecla == cfg.teclas[i] || rot_tecla == cfg.teclas[i] || it.botao == cfg.controle[i] : tk[cfg.teclas[i]] || rot_tecla == cfg.teclas[i] || aperta_controle(cfg.controle[i])) atalhos |= 1 << i;
+    static int spam_n;
+    if(spam) { spam_n++; if(spam_n % 8 == 0) atalhos |= 1 << AT_SALVA; if(spam_n % 8 == 4) atalhos |= 1 << AT_CARREGA; if(spam_n % 8 == 2) muda_config(); }
     if(menu_tela != MENU_FECHADO || acao != ACAO_NADA || abriu) atalhos_antes = atalhos;
     int novos = atalhos & ~atalhos_antes;
     atalhos_antes = atalhos;
@@ -671,6 +719,7 @@ int main(int argc, char** argv) {
     if(f) fclose(f);
   }
   if(rot_log) fclose(rot_log);
+  grava_pendencias(true);
   grav_nota("FIM");
   grav_descarrega();
   rt_grava_faltas("faltas.txt");                     // o que a partida achou sem tradução: o recomp.py junta na próxima

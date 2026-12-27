@@ -4,12 +4,12 @@ HOW TO PLAY
 1. Extract the whole folder from the .zip to a place of your own (Documents, Desktop).
 2. Open DemonsCrest.exe.
 3. Choose your ROM. Only the original American one works: Demon's Crest (USA), .sfc or .smc.
-4. Wait for the build. It only happens the first time; after that the game opens right away.
+4. Done. The ROM is only requested the first time; after that the game opens right away.
 
 The ROM is not included. It is never copied or uploaded: the game reads it from where it is, so do not delete it.
 Modified ROMs (hacks, translations, randomizers) and versions from other regions are refused.
 
-Requires 64-bit Windows 10 (version 1903) or newer and 300 MB free during the build.
+Requires 64-bit Windows 10 (version 1903) or newer.
 Windows may warn that the program is unknown, because it is not digitally signed:
 "More info" and "Run anyway".
 
@@ -19,14 +19,18 @@ Q, W: change crest        Enter, Right Shift: Start, Select
 F1 or Esc: options        F5, F7, F6: save, load, change slot
 Tab (hold): fast forward  F8: remove slowdown      F11: full screen
 
-IF IT DOES NOT BUILD
-The reason is in sistema\monta.log. The most common one is an antivirus blocking the compiler in sistema\clang.
+SAFETY
+The program installs nothing, does not use the internet and does not open other programs (only your browser, if
+you click the icons in About). In its own folder it only creates the settings, the save states, the menu art
+(menu.dat) and a log for the developers (faltas.txt).
+The code is open: https://github.com/NatanAnile/Demon-s-Crest-Recomp
 
-DO NOT SHARE the folder after building: jogo.dll comes from your ROM. To give it to someone, use the original .zip.
+DO NOT SHARE menu.dat: it comes from your ROM. To give the game to someone, use the original .zip.
 
 CREDITS
 Created by Natan Anile. Programming assistance: Claude Opus 5.6.
 YouTube: https://www.youtube.com/@NatanAnile   Twitch: https://www.twitch.tv/natan_anile
+Thanks to the playtesters: BloodDJuan, GR_Planet, Thzero_On, MetroidGameplays, Asvel21.
 Console core: LakeSnes, by angelo_wf and contributors. Window, sound and gamepad: SDL2.
 Demon's Crest is a trademark of Capcom. All rights reserved.
 This is a non-profit fan project.

@@ -229,6 +229,17 @@ def main():
         if not os.path.exists(p) or open(p, encoding='utf-8').read() != txt:
             open(p, 'w', encoding='utf-8', newline='\n').write(txt)
 
+    # pro pacote: a lista de endereços (nenhum byte da ROM); os moldes vêm do ferramentas/moldes.py
+    antes, by = 0, []
+    for k in sorted(a << 2 | m << 1 | x for a, m, x in nos):
+        v, antes = k - antes, k
+        while v > 127:
+            by.append(v & 127 | 128)
+            v >>= 7
+        by.append(v)
+    by.append(0)
+    grava('lista.c', '// GERADO por ferramentas/traduz.py. Só endereços. Não editar.\n#include "../src/modulo.h"\nconst uint8_t rt_lista[] = {\n' + '\n'.join(','.join(map(str, by[i:i + 40])) + ',' for i in range(0, len(by), 40)) + '\n};\n')
+
     grava('ops.h', gera_ops(os.path.join(RAIZ, 'nucleo', 'cpu.c')))
     lotes = defaultdict(list)
     for i, f in enumerate(funcoes):

@@ -2,15 +2,6 @@
 // Vale só com E = 0 (modo nativo); em emulação (as primeiras instruções do boot) quem roda é o interpretador.
 #pragma once
 #include "rt.h"
-#ifdef DC_MODULO                                     // dentro da jogo.dll, o console é chamado pela tabela que o programa entregou
-#include "modulo.h"
-extern RtServicos rt_servicos __attribute__((visibility("hidden")));
-#define snes_cpuBusca rt_servicos.busca
-#define snes_cpuRead rt_servicos.le
-#define snes_cpuWrite rt_servicos.escreve
-#define snes_cpuIdle rt_servicos.ocioso
-#define rt_gancho rt_servicos.gancho
-#endif
 #pragma inline_depth(255)
 #pragma warning(disable : 4102 4101 4189 4100 4244 4146)
 

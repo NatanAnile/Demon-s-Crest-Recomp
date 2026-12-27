@@ -267,6 +267,7 @@ int main(int argc, char** argv) {
   int conjunto = 0, sem_lentidao = 0, versao = 0;
   const char *pausa = NULL, *grav = NULL, *vistas = "", *crests = NULL, *senha = NULL, *salva = "";
   int trecho = 0;
+  const char* codigo = NULL;                         // --codigo BBAAAA,MX: mostra o código nativo gerado pra esse endereço (só no pacote)
   for(int i = 2; i + 1 < argc; i += 2) {
     const char *o = argv[i], *v = argv[i + 1];
     if(!strcmp(o, "--modo")) modo = v;
@@ -287,13 +288,11 @@ int main(int argc, char** argv) {
     else if(!strcmp(o, "--cenas")) cenas = v;
     else if(!strcmp(o, "--fotos")) fotos = v;
     else if(!strcmp(o, "--foto-cada")) foto_cada = atoi(v);
+    else if(!strcmp(o, "--codigo")) codigo = v;
     else { printf("opcao desconhecida: %s\n", o); return 3; }
   }
   rnd = semente * 2654435761u + 1;
   n_maq = !strcmp(modo, "compara") ? 2 : 1;
-#ifdef DC_CARREGA
-  if(strcmp(modo, "interp") && !rt_abre_modulo(getenv("DC_JOGO"))) { puts("a jogo.dll nao abriu"); return 3; }
-#endif
   rt_inicia();
   setvbuf(stdout, NULL, _IONBF, 0);
   for(int i = 0; i < n_maq; i++) {
@@ -305,7 +304,21 @@ int main(int argc, char** argv) {
     m[i]->versaoJaponesa = versao;
     est[i] = malloc(1 << 20);
   }
+#ifdef DC_PACOTE                                     // a arte feita pelo programa, pra comparar com a do arte.py
+  if(pausa) { char nome[600]; snprintf(nome, sizeof nome, "%s/menu.dat", pausa); return !arte_faz(m[0], nome, NULL); }
+#endif
   if(pausa) return grava_pausa(pausa);
+#ifdef DC_PACOTE
+  if(codigo) {
+    unsigned end = 0, mx = 0;
+    sscanf(codigo, "%x,%u", &end, &mx);
+    const uint8_t* c = rt_acha(end, mx & 3);
+    printf("CODIGO total=%zu\n", rt_tam_codigo);
+    for(int i = 0; c && i < 400; i++) printf("0x%02X ", c[i]);
+    return !c;
+  }
+#endif
+  (void) codigo;
   if(grav) return refaz(grav, trecho, vistas);
   if(senha) return strlen(senha) == 16 ? digita_senha(senha, salva) : 3;
   if(crests) return mostra_crests(crests, areas ? atoi(areas) : 4);

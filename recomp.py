@@ -157,29 +157,14 @@ def arte():
     roda([sys.executable, 'ferramentas/arte.py', 'saida', 'gerado/arte.h'])
 
 
-FONTES_PACOTE = {'nucleo': ('.h', 'cpu.c'), 'src': ('.h', 'modulo.c', 'recurso.rc'), 'dados': ('instrucoes.csv', 'saida_mx.csv', 'nomes.csv', 'faltas.txt', 'ganchos.txt'), 'ferramentas': ('traduz.py', 'arte.py', 'monta.py')}
-
-
-def fontes_pacote():
-    return ['%s/%s' % (p, f) for p, fins in FONTES_PACOTE.items() for f in sorted(os.listdir(p)) if f.endswith(fins) and f != 'canais.h']
-
-
-def versao_pacote():
-    """Soma do que entra na jogo.dll: se mudar, o programa novo não aceita a dll antiga e monta de novo sozinho."""
-    import zlib
-    s = 0
-    for f in fontes_pacote():
-        s = zlib.crc32(open(f, 'rb').read(), s)
-    return '0x%08Xu' % s
-
-
 def compila():
     """Ninja + MSVC: só recompila o que mudou."""
     t = time.time()
     os.makedirs('build', exist_ok=True)
     sdl = SDL
     comuns = ['nucleo/' + f for f in sorted(os.listdir('nucleo')) if f.endswith('.c')] + ['src/rt.c', 'src/ganchos.c', 'src/gravacao.c', 'gerado/ganchos_tab.c']
-    jogo = ['gerado/' + f for f in sorted(os.listdir('gerado')) if f.endswith('.c') and f != 'ganchos_tab.c']
+    jogo = ['gerado/' + f for f in sorted(os.listdir('gerado')) if f.endswith('.c') and f not in ('ganchos_tab.c', 'moldes.c', 'moldes_fonte.c', 'lista.c')]
+    so_pacote = ['gerado/moldes.c', 'gerado/lista.c', 'src/monta.c', 'src/arte.c', 'src/montador.c']
     n = ['cflags = /nologo /O2 /Ob3 /MD /std:c11 /utf-8 /W3 /wd4244 /wd4267 /wd4146 /wd4996 /wd4018 /wd4305 /D_CRT_SECURE_NO_WARNINGS',
          'rule cc', '  command = cl $cflags $extra /c $in /Fo$out', '  description = C $in',
          'rule link', '  command = link /nologo /INCREMENTAL:NO /OUT:$out @$out.rsp $libs', '  rspfile = $out.rsp', '  rspfile_content = $in_newline']
@@ -187,35 +172,34 @@ def compila():
     # cabeçalhos declarados à mão: a saída do /showIncludes sai no idioma do Windows e o ninja não a entendia
     h = lambda d: ['%s/%s' % (d, f) for f in sorted(os.listdir(d)) if f.endswith('.h')]
     dep = {}
-    for c in comuns + jogo + ['src/teste.c', 'src/menu.c', 'src/main.c', 'src/carrega.c', 'src/montador.c']:
+    for c in comuns + jogo + ['src/teste.c', 'src/menu.c', 'src/main.c'] + so_pacote:
         d = h('nucleo') + (h('src') if not c.startswith('nucleo') else []) + (['gerado/ops.h'] if c.startswith('gerado/bloco') else []) + \
             (['gerado/arte.h'] if c == 'src/menu.c' else [])
-        if c.startswith('gerado'):
+        if c.startswith('gerado') and c not in so_pacote:
             d = [x for x in d if x not in ('src/menu.h', 'src/ganchos.h', 'src/gravacao.h', 'src/modulo.h', 'src/montador.h', 'src/canais.h')]
         dep[c] = d
-        if c in ('src/carrega.c', 'src/montador.c'):
+        if c in so_pacote:
             continue
         n.append('build %s: cc %s | %s' % (obj(c), c, ' '.join(d)))
         if c == 'src/main.c':
             n.append('  extra = /I%s/include' % sdl)
     base = ' '.join(map(obj, comuns + jogo))
-    n += ['rule rc', '  command = rc /nologo /dPECA=$peca /fo$out $in']
-    for k, r in enumerate(('recurso', 'captura', 'modulo')):
-        n += ['build build/obj/%s.res: rc src/recurso.rc | dados/icone.ico src/programa.manifest' % r, '  peca = %d' % k]
+    n += ['rule rc', '  command = rc /nologo /fo$out $in']
+    n += ['build build/obj/recurso.res: rc src/recurso.rc | dados/icone.ico src/programa.manifest']
     n += ['build build/dc_teste.exe: link %s %s' % (base, obj('src/teste.c')),
           'build build/DemonsCrest.exe: link %s %s %s build/obj/recurso.res' % (base, obj('src/menu.c'), obj('src/main.c')),
           '  libs = /SUBSYSTEM:WINDOWS /MANIFEST:NO /LIBPATH:%s/lib/x64 SDL2main.lib SDL2.lib shell32.lib' % sdl,
           'default build/dc_teste.exe build/DemonsCrest.exe', '']
-    # o programa do pacote: sem nada da ROM, sem depender do Visual C++ instalado (/MT); o jogo entra depois, pela jogo.dll
-    n.insert(1, 'cpacote = ' + n[0].split(' = ')[1].replace('/MD', '/MT') + ' /DDC_CARREGA')
+    # o programa do pacote: sem nada da ROM, sem depender do Visual C++ instalado (/MT); o jogo é ligado na memória, pelo src/monta.c
+    n.insert(1, 'cpacote = ' + n[0].split(' = ')[1].replace('/MD', '/MT') + ' /DDC_PACOTE')
     objp = lambda c: 'build/obj_pacote/' + re.sub(r'\W', '_', c[:-2]) + '.obj'
-    for c in comuns + ['src/carrega.c', 'src/montador.c', 'src/teste.c', 'src/menu.c', 'src/main.c']:
+    for c in comuns + so_pacote + ['src/teste.c', 'src/menu.c', 'src/main.c']:
         n += ['build %s: cc %s | %s' % (objp(c), c, ' '.join(x for x in dep[c] if x != 'gerado/arte.h')), '  cflags = $cpacote',
-              '  extra = ' + ('/I%s/include' % sdl if c in ('src/main.c', 'src/montador.c') else '/DDC_VERSAO=%s' % versao_pacote() if c == 'src/carrega.c' else '')]
-    base = ' '.join(map(objp, comuns + ['src/carrega.c']))
-    n += ['build build/pacote_bin/captura.exe: link %s %s build/obj/captura.res' % (base, objp('src/teste.c')), '  libs = /MANIFEST:NO',
+              '  extra = ' + ('/I%s/include' % sdl if c in ('src/main.c', 'src/montador.c') else '')]
+    base = ' '.join(map(objp, comuns + so_pacote[:4]))
+    n += ['build build/pacote_bin/teste.exe: link %s %s build/obj/recurso.res' % (base, objp('src/teste.c')), '  libs = /MANIFEST:NO',
           'build build/pacote_bin/DemonsCrest.exe: link %s %s build/obj/recurso.res' % (base, ' '.join(map(objp, ['src/montador.c', 'src/menu.c', 'src/main.c']))),
-          '  libs = /SUBSYSTEM:WINDOWS /MANIFEST:NO /LIBPATH:%s/lib/x64 SDL2main.lib SDL2.lib shell32.lib user32.lib gdi32.lib comdlg32.lib' % sdl, '']
+          '  libs = /SUBSYSTEM:WINDOWS /MANIFEST:NO /LIBPATH:%s/lib/x64 SDL2main.lib SDL2.lib shell32.lib user32.lib gdi32.lib comdlg32.lib bcrypt.lib' % sdl, '']
     open('build.ninja', 'w', encoding='utf-8', newline='\n').write('\n'.join(n))
     if not os.path.exists('gerado/arte.h'):          # a arte do menu sai do próprio jogo: precisa do dc_teste antes
         ninja('build/dc_teste.exe')
@@ -595,9 +579,25 @@ def janela(n=600):
     print(open('build/janela.log').read().strip())
 
 
-# ferramentas de terceiros que vão no pacote: endereço fixo e SHA-256 conferido
-BAIXA = {'clang': ('https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-x86_64.zip', '3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797'),
-         'python': ('https://www.python.org/ftp/python/3.13.11/python-3.13.11-embed-amd64.zip', '1ec066fb61ba5e8c73e29e048cd07c26850f74585e3a116005135b31b8004890')}
+CLANG = ('https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-x86_64.zip', '3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797')
+
+
+def moldes():
+    """Os moldes de código nativo do pacote. Só esta etapa usa o Clang (o Visual C++ não tem o que ela precisa), e só neste PC: ele não vai no pacote."""
+    import hashlib
+    import io
+    import urllib.request
+    import zipfile
+    if not os.path.exists('externo/clang'):
+        print(T('baixando: ', 'downloading: ') + CLANG[0])
+        d = urllib.request.urlopen(CLANG[0]).read()
+        if hashlib.sha256(d).hexdigest() != CLANG[1]:
+            sys.exit(T('PAROU: o arquivo baixado não é o esperado', 'STOPPED: the downloaded file is not the expected one'))
+        zipfile.ZipFile(io.BytesIO(d)).extractall('externo/clang.novo')
+        os.rename('externo/clang.novo', 'externo/clang')
+    roda([sys.executable, 'ferramentas/moldes.py', 'externo/clang/%s/bin/clang.exe' % os.listdir('externo/clang')[0]])
+
+
 PACOTE = 'build/pacote_obra/DemonsCrest-Recomp'          # pasta de trabalho, só dos comandos: ninguém joga daqui
 PACOTE_ZIP = 'build/pacote/DemonsCrest-Recomp.zip'       # o que se distribui; o resto de build/pacote não é tocado
 
@@ -618,31 +618,11 @@ def limpa(p):
         shutil.rmtree(lado)
 
 
-def baixa(nome):
-    import hashlib
-    import io
-    import urllib.request
-    import zipfile
-    url, sha = BAIXA[nome]
-    p = 'externo/' + nome
-    if not os.path.exists(p):
-        print(T('baixando: ', 'downloading: ') + url)
-        d = urllib.request.urlopen(url).read()
-        if hashlib.sha256(d).hexdigest() != sha:
-            sys.exit(T('PAROU: o arquivo baixado não é o esperado: ', 'STOPPED: the downloaded file is not the expected one: ') + url)
-        zipfile.ZipFile(io.BytesIO(d)).extractall(p + '.novo')
-        os.rename(p + '.novo', p)
-    dentro = os.listdir(p)
-    return p + '/' + dentro[0] if len(dentro) == 1 else p
-
-
 def sem_rom(pasta):
     """Nenhum trecho da ROM pode ir no pacote: procura nos arquivos nossos qualquer bloco de 24 bytes dela (menos os repetitivos)."""
     rom = open(ROM, 'rb').read()
     blocos = {rom[i:i + 24] for i in range(0, len(rom) - 24, 24) if len(set(rom[i:i + 24])) > 9}
     for d, _, fs in os.walk(pasta):
-        if os.path.relpath(d, pasta).replace('\\', '/').startswith(('sistema/clang', 'sistema/python', 'sistema/fontes')):
-            continue
         for f in fs:
             b = open(os.path.join(d, f), 'rb').read()
             if f != 'SDL2.dll' and not f.endswith('.ttf') and any(b[i:i + 24] in blocos for i in range(len(b) - 23)):
@@ -650,26 +630,20 @@ def sem_rom(pasta):
 
 
 def pacote():
+    """O programa pra outras pessoas: nada da ROM, e nada que compile ou abra outro programa no PC delas (ver src/modulo.h)."""
     import zipfile
     traduz()
+    moldes()
     compila()
-    ninja('build/pacote_bin/captura.exe build/pacote_bin/DemonsCrest.exe build/obj/modulo.res')
-    clang, py = baixa('clang'), baixa('python')
+    ninja('build/pacote_bin/teste.exe build/pacote_bin/DemonsCrest.exe')
     limpa(os.path.dirname(PACOTE))
-    s = PACOTE + '/sistema/'
-    copia = [('build/pacote_bin/DemonsCrest.exe', ''), (SDL + '/lib/x64/SDL2.dll', ''), ('pacote/LEIA-ME.txt', ''), ('pacote/README.txt', ''), ('build/pacote_bin/captura.exe', 'sistema/'), ('dados/config_padrao.ini', 'sistema/'), ('build/obj/modulo.res', 'sistema/fonte/src/')]
-    copia += [(f, 'sistema/fonte/' + os.path.dirname(f) + '/') for f in fontes_pacote()]
-    copia += [('pacote/fontes/' + f, 'sistema/fontes/') for f in os.listdir('pacote/fontes') if f.endswith('.ttf')]
-    copia += [(clang + '/bin/' + f, 'sistema/clang/bin/') for f in ('ld.lld.exe', 'libLLVM-23.dll', 'libclang-cpp.dll', 'libc++.dll', 'libunwind.dll')] + [(clang + '/bin/clang-23.exe', 'sistema/clang/bin/clang.exe')]
-    inc = clang + '/lib/clang/' + os.listdir(clang + '/lib/clang')[0] + '/include/'
-    copia += [(inc + f, 'sistema/clang/include/') for f in os.listdir(inc) if f in ('stdint.h', 'stdbool.h', 'stddef.h') or f.startswith('__stddef')]
-    copia += [(py + '/' + f, 'sistema/python/') for f in ('python.exe', 'python313.dll', 'python313.zip', 'python313._pth', 'vcruntime140.dll', 'select.pyd', '_socket.pyd')]
-    copia += [('LICENSE', 'licencas/GPL-3.0.txt'), ('nucleo/LICENSE.txt', 'licencas/LakeSnes.txt'), (SDL + '/LICENSE.txt', 'licencas/SDL2.txt'), (clang + '/LICENSE.TXT', 'licencas/LLVM-Clang.txt'), (py + '/LICENSE.txt', 'licencas/Python.txt'), ('pacote/fontes/LICENSE-Roboto.txt', 'licencas/Roboto.txt')]
+    copia = [('build/pacote_bin/DemonsCrest.exe', ''), (SDL + '/lib/x64/SDL2.dll', ''), ('pacote/LEIA-ME.txt', ''), ('pacote/README.txt', ''), ('dados/config_padrao.ini', 'dados/')]
+    copia += [('pacote/fontes/' + f, 'dados/') for f in os.listdir('pacote/fontes') if f.endswith('.ttf')]
+    copia += [('LICENSE', 'licencas/GPL-3.0.txt'), ('nucleo/LICENSE.txt', 'licencas/LakeSnes.txt'), (SDL + '/LICENSE.txt', 'licencas/SDL2.txt'), ('pacote/fontes/LICENSE-Roboto.txt', 'licencas/Roboto.txt')]
     for de, pra in copia:
         d = PACOTE + '/' + pra
         os.makedirs(os.path.dirname(d), exist_ok=True)
         shutil.copy(de, d)
-    open(s + 'versao.txt', 'w').write(versao_pacote())
     sem_rom(PACOTE)
     arqs = [os.path.join(d, f) for d, _, fs in os.walk(PACOTE) for f in fs]
     z = PACOTE_ZIP
@@ -678,21 +652,20 @@ def pacote():
         for f in arqs:
             zf.write(f, os.path.relpath(f, os.path.dirname(PACOTE)))
     os.replace(z + '.novo', z)
-    print(T('pacote pronto: %s (%.0f MB; aberto, %.0f MB em %d arquivos), sem nenhum trecho da ROM', 'package ready: %s (%.0f MB; unpacked, %.0f MB in %d files), with no ROM data') % (
+    print(T('pacote pronto: %s (%.1f MB; aberto, %.1f MB em %d arquivos), sem nenhum trecho da ROM', 'package ready: %s (%.1f MB; unpacked, %.1f MB in %d files), with no ROM data') % (
         z, os.path.getsize(z) / 1048576, sum(map(os.path.getsize, arqs)) / 1048576, len(arqs)))
 
 
 def provapacote():
-    """Como quem baixou: pasta com acento, espaço e apóstrofo, sem Python nem compilador no PATH. Etapas soltas: provapacote monta | testa | menu | repete."""
+    """Como quem baixou: pasta com acento, espaço e apóstrofo, PATH só do Windows. Etapas soltas: provapacote monta | testa | menu | repete."""
     global TESTE, PROGRAMA
     p = 'build/prova pacote/João\'s Crest'
     etapas = sys.argv[2:] or ['monta', 'testa', 'menu', 'repete']
     if 'monta' in etapas:
         monta_prova(p)
     p += '/DemonsCrest-Recomp'
-    TESTE = os.path.join(RAIZ, p, 'sistema', 'captura.exe')
-    os.environ['DC_JOGO'] = os.path.join(RAIZ, p, 'jogo.dll')
-    PROGRAMA = [p + '/' + f for f in ('DemonsCrest.exe', 'SDL2.dll', 'jogo.dll')]
+    TESTE = os.path.join(RAIZ, 'build', 'pacote_bin', 'teste.exe')       # o dc_teste com a mesma montagem do pacote
+    PROGRAMA = [p + '/' + f for f in ('DemonsCrest.exe', 'SDL2.dll', 'menu.dat')]
     for passo in (testa, menu, repete):
         if passo.__name__ in etapas:
             r = passo()
@@ -706,9 +679,10 @@ def monta_prova(p):
     os.makedirs(p)
     zipfile.ZipFile(PACOTE_ZIP).extractall(p)
     p += '/DemonsCrest-Recomp'
+    vieram = {os.path.relpath(os.path.join(d, f), p) for d, _, fs in os.walk(p) for f in fs}
     exe = os.path.join(RAIZ, p, 'DemonsCrest.exe')
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(('PYTHON', 'VS', 'INCLUDE', 'LIB'))}
-    env['PATH'] = os.environ['SystemRoot'] + '\\System32'
+    env.update(PATH=os.environ['SystemRoot'] + '\\System32', SDL_AUDIODRIVER='dummy')
     rom = open(ROM, 'rb').read()
     um = bytearray(rom)
     um[0x12345] ^= 1
@@ -717,40 +691,64 @@ def monta_prova(p):
     jp = os.path.join(os.path.dirname(ROM), "Demon's Blazon - Makai Mura Monshou Hen (Japan).sfc")
     if os.path.exists(jp):
         casos.append(('japonesa', open(jp, 'rb').read(), 'OUTRA_REGIAO'))
-    erros = 0
+    arq = os.path.join(RAIZ, p, '..', 'rom não é.sfc')
+    erros = []
 
-    def tenta(nome, dados, quer):
-        nonlocal erros
-        arq = os.path.join(RAIZ, p, '..', 'rom não é.sfc')
+    def exige(nome, v):
+        print('  %-5s %s' % ('ok' if v else 'RUIM', nome))
+        if not v:
+            erros.append(nome)
+    for nome, dados, quer in casos + [('americana com cabeçalho de copiadora (.smc)', bytes(512) + rom, 'PRONTO')]:
         open(arq, 'wb').write(dados)
         t = time.time()
-        r = subprocess.run([exe, '--monta', arq], env=env, cwd=os.environ['SystemRoot'], timeout=900)
+        r = subprocess.run([exe, '--monta', arq], env=env, cwd=os.environ['SystemRoot'], timeout=100)
         deu = open(p + '/montador.log').read().strip()
-        ok = deu == quer and (r.returncode == 0) == (quer == 'PRONTO') and os.path.exists(p + '/jogo.dll') == (quer == 'PRONTO')
-        erros += not ok
-        print('  %-5s %s: %s (%.0f s)' % ('ok' if ok else 'RUIM', nome, deu, time.time() - t))
-    for c in casos:
-        tenta(*c)
-    tenta('americana com cabeçalho de copiadora (.smc)', bytes(512) + rom, 'PRONTO')
-    sobra = [x for x in ('sistema/obra', 'sistema/fonte/gerado') if os.path.exists(p + '/' + x)]
-    if erros or sobra:
-        sys.exit(T('PAROU: o pacote falhou na montagem ', 'STOPPED: the package failed to build ') + str(sobra))
-    # versão nova do programa por cima da antiga: a jogo.dll velha não serve, ele monta sozinho e segue direto pro jogo
-    v = open(p + '/sistema/versao.txt').read()
-    os.replace(p + '/jogo.dll', p + '/jogo_certa.dll')
-    open(p + '/sistema/versao.txt', 'w').write('0x1u')
-    subprocess.run([exe, '--monta', os.path.join(RAIZ, p, '..', 'rom não é.sfc')], env=env)                # sai uma dll de outra versão: tem que ser recusada
-    outra = open(p + '/montador.log').read().strip()
-    open(p + '/sistema/versao.txt', 'w').write(v)
-    subprocess.run([exe, '--oculta', '--direto', '--quadros', '600'], env=dict(env, SDL_AUDIODRIVER='dummy'), timeout=300)
-    log = open(p + '/janela.log').read().strip() if os.path.exists(p + '/janela.log') else 'não abriu'
-    print('  %-5s dll de outra versão recusada (%s); montou de novo pela tela e entrou no jogo: %s' % ('ok' if outra == 'MONTAGEM' and 'quadros 600' in log else 'RUIM', outra, log))
-    igual = open(p + '/jogo.dll', 'rb').read() == open(p + '/jogo_certa.dll', 'rb').read()
-    print('  %s duas montagens dão a mesma jogo.dll, byte a byte' % ('ok   ' if igual else 'nota: NÃO'))
-    os.remove(p + '/jogo_certa.dll')
-    if outra != 'MONTAGEM' or 'quadros 600' not in log:
-        sys.exit(T('PAROU: a troca de versão falhou', 'STOPPED: the version change failed'))
-    print('  ok    nada sobrou da montagem; jogo.dll com %d KB' % (os.path.getsize(p + '/jogo.dll') // 1024))
+        exige('%s: %s (%.1f s)' % (nome, deu, time.time() - t), deu == quer and (r.returncode == 0) == (quer == 'PRONTO') and os.path.exists(p + '/menu.dat') == (quer == 'PRONTO'))
+    certo = open(p + '/menu.dat', 'rb').read()
+
+    def entra(nome, vezes):                              # abre pelo caminho de verdade, com a tela escondida, e joga 120 quadros
+        if os.path.exists(p + '/janela.log'):
+            os.remove(p + '/janela.log')
+        subprocess.run([exe, '--oculta', '--direto', '--quadros', '120'], env=env, timeout=100, stdout=subprocess.DEVNULL)
+        log = open(p + '/janela.log').read().strip() if os.path.exists(p + '/janela.log') else 'não abriu'
+        exige('%s: %s' % (nome, log), re.search(r'quadros 12\d ', log) and 'interpretadas %d,' % (8 * vezes) in log and open(p + '/menu.dat', 'rb').read() == certo)
+    entra('abre direto no jogo', 1)
+    open(p + '/menu.dat', 'wb').write(certo[:-1] + b'\x55')
+    entra('menu.dat estragado: refaz igual e entra no jogo', 2)       # liga o console duas vezes: 8 instruções do boot em cada
+    os.remove(p + '/menu.dat')
+    entra('sem o menu.dat: refaz igual e entra no jogo', 2)
+    # a regra: o que se repete fica na memória. 10 s de F5 e F7 sem parar, mudando opção junto, têm que tocar cada arquivo uma vez só
+    import threading
+    alvos, vezes, visto, fim = [p + '/config.ini', p + '/salvos/estado1.dc'], {}, {}, threading.Event()
+
+    def olha():
+        while not fim.is_set():
+            for a in alvos:
+                try:
+                    s = os.stat(a)
+                    k = (s.st_ino, s.st_mtime_ns)
+                except OSError:
+                    k = None
+                if a in visto and visto[a] != k:
+                    vezes[a] = vezes.get(a, 0) + 1
+                visto[a] = k
+            time.sleep(0.001)
+    vigia = threading.Thread(target=olha, daemon=True)
+    vigia.start()
+    time.sleep(0.1)
+    subprocess.run([exe, '--oculta', '--direto', '--spam', '--quadros', '600'], env=env, timeout=100, stdout=subprocess.DEVNULL)
+    time.sleep(0.1)
+    fim.set()
+    vigia.join()
+    temporarios = [f for d, _, fs in os.walk(p) for f in fs if f.endswith('.novo')]
+    exige('10 s salvando, carregando e mudando opção sem parar: disco tocado %s' % {os.path.basename(a): n for a, n in vezes.items()}, set(vezes) == set(alvos) and max(vezes.values()) <= 2 and not temporarios)
+    subprocess.run([exe, '--oculta', '--vaga', '1', '--quadros', '60'], env=env, timeout=100, stdout=subprocess.DEVNULL)
+    exige('o estado salvo continua lá na abertura seguinte (%d KB)' % (os.path.getsize(p + '/salvos/estado1.dc') // 1024), os.path.getsize(p + '/salvos/estado1.dc') > 200000)
+    novos = {os.path.relpath(os.path.join(d, f), p) for d, _, fs in os.walk(p) for f in fs} - vieram
+    exige('só cria: ' + ', '.join(sorted(novos)), novos <= {'config.ini', 'menu.dat', 'montador.log', 'janela.log', 'faltas.txt', os.path.join('salvos', 'estado1.dc')})
+    shutil.rmtree(p + '/salvos')                     # do teste de spam: senão a limpa() guardaria como se alguém tivesse jogado aqui
+    if erros:
+        sys.exit(T('PAROU: o pacote falhou', 'STOPPED: the package failed'))
 
 
 if __name__ == '__main__':

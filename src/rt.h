@@ -18,6 +18,7 @@ extern const RtGancho rt_ganchos[];
 void rt_inicia(void);
 bool rt_carregandoSom(const Snes* snes);              // o quadro acabou com o jogo parado enviando música ao chip de som
 bool rt_gancho(Snes* snes, uint32_t end);
+bool rt_tem_gancho(uint32_t end);
 void rt_quadro(Snes* snes);                          // roda um quadro (snes->interpretador escolhe o modo)
 int rt_grava_faltas(const char* arquivo);            // junta às que já estão no arquivo; devolve quantas são novas
 uint8_t* rt_le_arquivo(const char* nome, int* tam);  // NULL se não abrir
