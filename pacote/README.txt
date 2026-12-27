@@ -8,6 +8,7 @@ HOW TO PLAY
 
 The ROM is not included. It is never copied or uploaded: the game reads it from where it is, so do not delete it.
 Modified ROMs (hacks, translations, randomizers) and versions from other regions are refused.
+No other ROM is needed to play randomized: the randomizer is built in.
 
 Requires 64-bit Windows 10 (version 1903) or newer.
 Windows may warn that the program is unknown, because it is not digitally signed:
@@ -19,10 +20,18 @@ Q, W: change crest        Enter, Right Shift: Start, Select
 F1 or Esc: options        F5, F7, F6: save, load, change slot
 Tab (hold): fast forward  F8: remove slowdown      F11: full screen
 
+RANDOMIZER
+In the main menu, under Randomizer: pick the options, name the seed (or use Roll) and click Play.
+The same name with the same options always gives the same game. It is Demon's Crest Open Randomizer 0.3.5.
+Save with F5: randomizer progress is only kept in save states, not in the game's password.
+Stuck? Select takes half your health on each press; at 1 health, it kills you.
+Presets are kept in the presets folder, and the text spoiler in the spoilers folder.
+
 SAFETY
 The program installs nothing, does not use the internet and does not open other programs (only your browser, if
 you click the icons in About). In its own folder it only creates the settings, the save states, the menu art
-(menu.dat) and a log for the developers (faltas.txt).
+(menu.dat) and a log for the developers (faltas.txt). The presets and spoilers folders only appear if you use
+Presets or save the spoiler.
 The code is open: https://github.com/NatanAnile/Demon-s-Crest-Recomp
 
 DO NOT SHARE menu.dat: it comes from your ROM. To give the game to someone, use the original .zip.
@@ -31,6 +40,7 @@ CREDITS
 Created by Natan Anile. Programming assistance: Claude Opus 5.6.
 YouTube: https://www.youtube.com/@NatanAnile   Twitch: https://www.twitch.tv/natan_anile
 Thanks to the playtesters: BloodDJuan, GR_Planet, Thzero_On, MetroidGameplays, Asvel21.
+Randomizer: DCOR, by Natan Anile, with Asvel collaborating on logic and ideas.
 Console core: LakeSnes, by angelo_wf and contributors. Window, sound and gamepad: SDL2.
 Demon's Crest is a trademark of Capcom. All rights reserved.
 This is a non-profit fan project.

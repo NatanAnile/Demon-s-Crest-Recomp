@@ -406,7 +406,7 @@ static int ppu_getPixel(Ppu* ppu, int x, int y, bool sub, int* r, int* g, int* b
     *g = ((pixel & 0x38) >> 1) | ((pixel & 0x200) >> 8);
     *b = ((pixel & 0xc0) >> 3) | ((pixel & 0x400) >> 8);
   } else {
-    uint16_t color = ppu->cgram[pixel & 0xff];
+    uint16_t color = layer == 4 && ppu->objProprio[x] ? ppu->objProprio[x]->cores[pixel & 0xf] : ppu->cgram[pixel & 0xff];
     *r = color & 0x1f;
     *g = (color >> 5) & 0x1f;
     *b = (color >> 10) & 0x1f;
@@ -634,6 +634,8 @@ static void ppu_evaluateSprites(Ppu* ppu, int line) {
       int palette = (ppu->oam[index + 1] & 0xe00) >> 9;
       bool hFlipped = ppu->oam[index + 1] & 0x4000;
       if(ppu->oam[index + 1] & 0x8000) row = spriteSize - 1 - row;
+      const SpriteProprio* proprio = NULL; // DC_recomp
+      if(ppu->snes->proprios && ppu->snes->spriteDono[index >> 1]) proprio = &ppu->snes->proprios[ppu->snes->spriteDono[index >> 1] - 1];
       // fetch all tiles in x-range
       for(int col = 0; col < spriteSize; col += 8) {
         if(col + x > -8 && col + x < 256) {
@@ -649,6 +651,11 @@ static void ppu_evaluateSprites(Ppu* ppu, int line) {
           uint16_t objAdr = (ppu->oam[index + 1] & 0x100) ? ppu->objTileAdr2 : ppu->objTileAdr1;
           uint16_t plane1 = ppu->vram[(objAdr + usedTile * 16 + (row & 0x7)) & 0x7fff];
           uint16_t plane2 = ppu->vram[(objAdr + usedTile * 16 + 8 + (row & 0x7)) & 0x7fff];
+          if(proprio) { // DC_recomp
+            const uint8_t* t = proprio->tiles[usedTile & 0x1f] + (row & 0x7) * 2;
+            plane1 = t[0] | t[1] << 8;
+            plane2 = t[16] | t[17] << 8;
+          }
           // go over each pixel
           for(int px = 0; px < 8; px++) {
             int shift = hFlipped ? px : 7 - px;
@@ -661,6 +668,7 @@ static void ppu_evaluateSprites(Ppu* ppu, int line) {
             if(pixel > 0 && screenCol >= 0 && screenCol < 256) {
               ppu->objPixelBuffer[screenCol] = 0x80 + 16 * palette + pixel;
               ppu->objPriorityBuffer[screenCol] = (ppu->oam[index + 1] & 0x3000) >> 12;
+              ppu->objProprio[screenCol] = proprio;
             }
           }
         }

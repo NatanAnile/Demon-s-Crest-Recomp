@@ -16,8 +16,8 @@ typedef struct {
   int teclas[N_ENTRADAS], controle[N_ENTRADAS];      // código da tecla e do botão do controle; quem entende os números é o main.c
 } Config;
 
-typedef enum { MENU_FECHADO, MENU_INICIAL, MENU_OPCOES, MENU_SOBRE } MenuTela;
-typedef enum { ACAO_NADA, ACAO_INICIAR, ACAO_VOLTAR, ACAO_REINICIAR, ACAO_SAIR, ACAO_MUDOU, ACAO_PADRAO, ACAO_YOUTUBE, ACAO_TWITCH } MenuAcao;   // MUDOU = aplicar e gravar; PADRAO = controles de fábrica
+typedef enum { MENU_FECHADO, MENU_INICIAL, MENU_OPCOES, MENU_SOBRE, MENU_RANDO } MenuTela;
+typedef enum { ACAO_NADA, ACAO_INICIAR, ACAO_VOLTAR, ACAO_REINICIAR, ACAO_SAIR, ACAO_MUDOU, ACAO_PADRAO, ACAO_YOUTUBE, ACAO_TWITCH, ACAO_INICIO } MenuAcao;   // MUDOU = aplicar e gravar; PADRAO = controles de fábrica; INICIO = sair da partida, pro menu inicial. MENU_RANDO é desenhado pelo rando_tela.c
 typedef enum { CAPTURA_NADA, CAPTURA_TECLA, CAPTURA_CONTROLE } MenuCaptura;
 
 extern MenuTela menu_tela;

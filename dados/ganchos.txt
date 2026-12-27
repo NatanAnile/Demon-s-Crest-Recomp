@@ -6,4 +6,122 @@
 83:8B00 gancho_jp_somulo_fogo    ; versão japonesa: velocidade Y da bola de fogo
 83:8B06 gancho_jp_somulo_fogo    ; versão japonesa: velocidade X da bola de fogo
 83:8E51 gancho_jp_somulo_parede  ; versão japonesa: a bola de fogo atravessa parede
-82:86A7 gancho_crest   ; Quick Swap: fim do laço de objetos, o mesmo ponto do Randomizer
+82:86A7 gancho_crest   ; Quick Swap e, no randomizer, Select, item do Somulo e fim de área: fim do laço de objetos
+84:C4E2 gancho_rando   ; randomizer: pote sorteado
+BC:A140 gancho_rando   ; randomizer: item do Trio the Pago
+83:96D5 gancho_rando   ; randomizer: item do Somulo
+82:999B gancho_rando   ; randomizer: item do Hippogriff 1
+82:99A9 gancho_rando   ; randomizer: item do Hippogriff 2
+83:E8DA gancho_rando   ; randomizer: item do Belth
+BD:85AF gancho_rando   ; randomizer: item da Skulla
+BD:85B3 gancho_rando   ; randomizer: volta
+BD:8B9B gancho_rando   ; randomizer: item da Skulla, 2º caminho
+83:D7B9 gancho_rando   ; randomizer: item do Holothurion
+83:D7BD gancho_rando   ; randomizer: volta
+83:C6D6 gancho_rando   ; randomizer: item do Ovnunu
+83:C6DA gancho_rando   ; randomizer: volta
+82:CCFF gancho_rando   ; randomizer: item do Flame Lord
+82:CD03 gancho_rando   ; randomizer: volta
+82:BA16 gancho_rando   ; randomizer: item do Crawler
+BE:E4E8 gancho_rando   ; randomizer: item do Arma 1 e 2
+BE:E4EC gancho_rando   ; randomizer: volta
+82:F00B gancho_rando   ; randomizer: item do Arma 3
+85:DBA9 gancho_rando   ; randomizer: item do Flier
+85:DBAD gancho_rando   ; randomizer: volta
+85:EF28 gancho_rando   ; randomizer: item do Flier, cópia
+85:EF2C gancho_rando   ; randomizer: volta
+BE:9E35 gancho_rando   ; randomizer: item do Grewon
+BE:FA03 gancho_rando   ; randomizer: pote do sino
+82:EB28 gancho_rando   ; randomizer: HP de chefe não encerra a área
+82:EB7F gancho_rando   ; randomizer: crest não encerra a área
+82:8B4D gancho_rando   ; randomizer: carga de área: nenhum drop marcado
+82:EA22 gancho_rando   ; randomizer: crest repetida não nasce
+80:A483 gancho_rando   ; randomizer: portão de chefe pelo lugar
+85:A1EE gancho_rando   ; randomizer: mapa-múndi
+84:8906 gancho_rando   ; randomizer: jogo novo
+84:C17F gancho_rando   ; randomizer: senha
+84:9902 gancho_rando   ; randomizer: abertura do Hippogriff 1
+84:89F7 gancho_rando   ; randomizer: área 8 vencida
+84:8A18 gancho_rando   ; randomizer: área 27 vencida
+84:8564 gancho_rando   ; randomizer: Arma 1 vencido
+BE:E3E1 gancho_rando   ; randomizer: qual Arma foi vencido
+BC:AAEC gancho_rando   ; randomizer: Trio vencido
+84:996F gancho_rando   ; randomizer: arena do Crawler
+BE:8326 gancho_rando   ; randomizer: roteiro das fases
+BE:8333 gancho_rando   ; randomizer: roteiro das fases
+BE:8340 gancho_rando   ; randomizer: roteiro das fases
+BE:8350 gancho_rando   ; randomizer: roteiro das fases
+BE:8360 gancho_rando   ; randomizer: roteiro das fases
+BE:83E4 gancho_rando   ; randomizer: roteiro das fases
+BE:83F1 gancho_rando   ; randomizer: roteiro das fases
+BE:83FE gancho_rando   ; randomizer: roteiro das fases
+BE:840B gancho_rando   ; randomizer: roteiro das fases
+BE:841B gancho_rando   ; randomizer: roteiro das fases
+BE:842B gancho_rando   ; randomizer: roteiro das fases
+BE:843B gancho_rando   ; randomizer: roteiro das fases
+BE:844B gancho_rando   ; randomizer: roteiro das fases
+BE:845B gancho_rando   ; randomizer: roteiro das fases
+82:E086 gancho_rando   ; randomizer: desenho do talismã
+82:E09B gancho_rando   ; randomizer: desenho da vellum e da potion
+82:EA0F gancho_rando   ; randomizer: desenho da crest
+80:8A1F gancho_rando   ; randomizer: lista de sprites limpa
+80:F7B1 gancho_rando   ; randomizer: marca os sprites dos itens com desenho próprio
+80:8418 gancho_rando   ; randomizer: a lista de sprites vai pra tela
+BE:DC77 gancho_rando   ; randomizer: caixa de mensagem abre
+BE:DC88 gancho_rando   ; randomizer: caixa de mensagem, contas de cor
+BE:DC8D gancho_rando   ; randomizer: caixa de mensagem, cor fixa
+BE:DE92 gancho_rando   ; randomizer: caixa de mensagem fecha
+80:F222 gancho_rando   ; randomizer: crest inicial: sem a Fire Crest o tiro Fire não sai
+82:EA08 gancho_rando   ; randomizer: Fire Crest como item: sprite
+82:EA17 gancho_rando   ; randomizer: Fire Crest como item: animação
+82:EAA2 gancho_rando   ; randomizer: Fire Crest pega
+82:EAC2 gancho_rando   ; randomizer: Fire Crest pega: mensagem
+84:88E8 gancho_rando   ; randomizer: jogo novo com a crest inicial
+84:938A gancho_rando   ; randomizer: menu: a Fire só com a Fire Crest
+84:8FEF gancho_rando   ; randomizer: menu: quadro vazio no lugar da Fire
+80:BB44 gancho_rando   ; randomizer: ida pro mapa: guarda a crest
+85:B10A gancho_rando   ; randomizer: do mapa pra fase: devolve a crest
+80:EE27 gancho_rando   ; randomizer: entrada da fase subindo, com a Ground ou a Tidal
+80:EE55 gancho_rando   ; randomizer: entrada da fase caindo, com a Ground ou a Tidal
+80:F1B3 gancho_rando   ; randomizer: cabeçada só com a Skull: no chão
+80:F1C2 gancho_rando   ; randomizer: cabeçada só com a Skull: no ar
+80:E7FD gancho_rando   ; randomizer: cabeçada só com a Skull: na água
+80:F18C gancho_rando   ; randomizer: cabeçada da Ground com Cima
+80:F1D1 gancho_rando   ; randomizer: cabeçada da Aerial voando
+80:DA80 gancho_rando   ; randomizer: animação da cabeçada das gárgulas
+80:F88D gancho_rando   ; randomizer: gráficos da cabeçada das gárgulas
+80:9FC7 gancho_rando   ; randomizer: objeto que reage à cabeçada
+80:9FFC gancho_rando   ; randomizer: objeto que reage à cabeçada, estátua
+80:9FE2 gancho_rando   ; randomizer: objeto que reage à cabeçada: animação
+82:E08B gancho_rando   ; randomizer, Shopsanity: spell ou poção já achado não nasce
+82:E109 gancho_rando   ; randomizer, Shopsanity: spell ou poção pego
+82:EAB0 gancho_rando   ; randomizer, Shopsanity: crest comprada, sem caixa de mensagem
+82:C9E0 gancho_rando   ; randomizer, Shopsanity: teto do dinheiro
+84:CFC6 gancho_rando   ; randomizer, Shopsanity: teto do dinheiro, minigame
+84:93BE gancho_rando   ; randomizer, Shopsanity: dinheiro no menu de pausa
+84:9443 gancho_rando   ; randomizer, Shopsanity: dinheiro no menu de pausa: destino
+84:9452 gancho_rando   ; randomizer, Shopsanity: dinheiro no menu de pausa: tamanho
+BC:AA05 gancho_rando   ; randomizer, Shopsanity: dinheiro na loja
+BC:9D79 gancho_rando   ; randomizer, Shopsanity: entra na loja de spells sem vellum vazio
+BC:9E86 gancho_rando   ; randomizer, Shopsanity: entra na loja de poções sem frasco vazio
+BC:AA94 gancho_rando   ; randomizer, Shopsanity: spell ainda não achado
+BC:AA9C gancho_rando   ; randomizer, Shopsanity: poção ainda não achada
+BC:A56B gancho_rando   ; randomizer, Shopsanity: escolha na loja de spells
+BC:A656 gancho_rando   ; randomizer, Shopsanity: escolha na loja de poções
+BC:A5C0 gancho_rando   ; randomizer, Shopsanity: compra na loja de spells
+BC:A69F gancho_rando   ; randomizer, Shopsanity: compra na loja de poções
+80:F59F gancho_rando   ; randomizer, Insano: item no que se quebra com a cabeçada
+80:F641 gancho_rando   ; randomizer, Insano: item no que se quebra com a Earth
+85:A17C gancho_rando   ; randomizer, Dark Demon: o castelo dele no mapa-múndi
+85:AEF5 gancho_rando   ; randomizer, Dark Demon: onde dá pra pousar
+85:BFDF gancho_rando   ; randomizer, Dark Demon: o ponto na vista de cima
+80:A464 gancho_rando   ; randomizer, Dark Demon: chefe vencido não volta com a 9ª crest
+84:89F5 gancho_rando   ; randomizer, Dark Demon: o mesmo, Ovnunu
+BE:E3DF gancho_rando   ; randomizer, Dark Demon: o mesmo, Arma 3
+BE:D829 gancho_rando   ; randomizer, Dark Demon: o Phalanx vai só até a 2ª forma
+BE:C34A gancho_rando   ; randomizer, Dark Demon: a crest do Phalanx no chão
+80:BB71 gancho_rando   ; randomizer, Dark Demon: do Phalanx pro mapa-múndi
+85:B0E6 gancho_rando   ; randomizer, Phalanx aberto: pousar no castelo entra pela porta, não na luta
+BE:C895 gancho_rando   ; randomizer, Phalanx aberto: a fala se repete enquanto faltar o objetivo
+BE:C8BA gancho_rando   ; randomizer, Phalanx aberto: o que ele diz
+BE:C8C5 gancho_rando   ; randomizer, Phalanx aberto: sem o objetivo, expulsa pro mapa

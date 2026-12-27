@@ -7,6 +7,7 @@
 #include "ganchos.h"
 #include "gravacao.h"
 #include "modulo.h"
+#include "teste_rando.h"
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -229,13 +230,15 @@ static void olha_quadro(Snes* s, uint32_t q) {
   (void) q;
   total++;
   atrasos += s->nmiEnabled && snes_jogoOcupado(s) && !rt_carregandoSom(s);
-  static uint8_t itens[8];                           // $1E50 a $1E57: vida máxima, crests, talismãs, HPs, vellums e poções
+  static uint8_t itens[8], lugares[4];               // $1E50 a $1E57: vida máxima, crests, talismãs, HPs, vellums e poções; e, no randomizer, $1F90 a $1F93
   if(total > 1 && memcmp(itens, s->ram + 0x1E50, 8)) {
     printf("ITENS quadro %u area %d x %d y %d:", q, s->ram[0x8D] / 2, s->ram[0x1031] | s->ram[0x1032] << 8, s->ram[0x1034] | s->ram[0x1035] << 8);
     for(int i = 0; i < 8; i++) printf(" %02X", s->ram[0x1E50 + i]);
     puts("");
   }
   memcpy(itens, s->ram + 0x1E50, 8);
+  if(total > 1 && s->rando && memcmp(lugares, s->ram + 0x1F90, 4)) printf("LUGARES quadro %u area %d: %02X%02X flags %02X arma %02X\n", q, s->ram[0x8D] / 2, s->ram[0x1F91], s->ram[0x1F90], s->ram[0x1F92], s->ram[0x1054]);
+  memcpy(lugares, s->ram + 0x1F90, 4);
   if(s->nmiEnabled) area_vista[s->ram[0x8D] / 2 & 127] = 1;
 }
 static int refaz(const char* arquivo, int trecho, const char* vistas) {
@@ -267,6 +270,7 @@ int main(int argc, char** argv) {
   int conjunto = 0, sem_lentidao = 0, versao = 0;
   const char *pausa = NULL, *grav = NULL, *vistas = "", *crests = NULL, *senha = NULL, *salva = "";
   int trecho = 0;
+  const char *par = NULL;
   const char* codigo = NULL;                         // --codigo BBAAAA,MX: mostra o código nativo gerado pra esse endereço (só no pacote)
   for(int i = 2; i + 1 < argc; i += 2) {
     const char *o = argv[i], *v = argv[i + 1];
@@ -289,12 +293,18 @@ int main(int argc, char** argv) {
     else if(!strcmp(o, "--fotos")) fotos = v;
     else if(!strcmp(o, "--foto-cada")) foto_cada = atoi(v);
     else if(!strcmp(o, "--codigo")) codigo = v;
+    else if(!strcmp(o, "--sorteio")) return faz_sorteios(rom, v);
+    else if(!strcmp(o, "--presets")) return faz_presets(v);
+    else if(!strcmp(o, "--insano")) return faz_insano(rom, v);
+    else if(!strcmp(o, "--fim")) return faz_fim(rom, v);
+    else if(!strcmp(o, "--par")) par = v;
     else { printf("opcao desconhecida: %s\n", o); return 3; }
   }
   rnd = semente * 2654435761u + 1;
   n_maq = !strcmp(modo, "compara") ? 2 : 1;
   rt_inicia();
   setvbuf(stdout, NULL, _IONBF, 0);
+  if(par) return faz_pares(rom, par, quadros, areas ? areas : "1:0:4");
   for(int i = 0; i < n_maq; i++) {
     m[i] = snes_init();
     if(!rt_carrega_rom(m[i], rom)) { printf("ROM nao abriu ou nao e a Demon's Crest (USA): %s\n", rom); return 3; }

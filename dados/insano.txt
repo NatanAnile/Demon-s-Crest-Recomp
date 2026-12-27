@@ -1,0 +1,175 @@
+# Modo Insano: os lugares novos, um por linha. Editar aqui e rodar: python recomp.py insano
+#
+# Em cada sala a seed sorteia UM destes lugares; só ele pode guardar item (regra do Neitan, 27/12/2026). O resto da sala dá o drop normal do jogo.
+#
+#   tipo x y | nome em português | nome em inglês | requisito
+#
+# tipo: pote; a0 = quebra com a cabeçada; e0 = quebra com a investida da Earth. x y = canto do que se quebra, ou o centro do pote (sai do insano_mapa.py, conferido na ROM).
+# requisito: as mesmas palavras da lógica V6 ("/" = ou, "," = e). A área e as cópias dela (mesma sala depois de um chefe) vão no título [ ].
+# Os números entre parênteses nos nomes são os dos desenhos em saida/insano/area_NN.png.
+# Regras do Neitan (27/12/2026), somadas ao que é preciso pra chegar no lugar:
+#   pote: canbreakgroundpot. Vale pra TODO pote, dos 60 antigos também, e o sorteio põe sozinho (quebra_pote, no sorteio.c): aqui vai só o caminho até ele.
+#   a0 (blocos, janelas, gárgulas): canheadbutt.   e0 (o que quebra com a Ground Gargoyle): canbreakesatue.
+# Fora de propósito: área 21, nº 1 a 3 (sobra de mapa, não dá pra chegar); área 37, nº 2, 3, 4 e 6 (vitral com vampiro, que se quebra sozinho); e a área 44 (caminho do Dark Demon).
+
+
+[1] Fase 1
+a0     64  400 | Gárgula área 1 (1) | Gargoyle area 1 (1) | canheadbutt
+a0    176  400 | Gárgula área 1 (2) | Gargoyle area 1 (2) | canheadbutt
+a0    576  320 | Gárgula área 1 (3) | Gargoyle area 1 (3) | canheadbutt
+a0    720  352 | Gárgula área 1 (4) | Gargoyle area 1 (4) | canheadbutt
+a0   1424  320 | Gárgula área 1 (6) | Gargoyle area 1 (6) | canheadbutt
+a0   1680  272 | Gárgula área 1 (7) | Gargoyle area 1 (7) | canheadbutt
+pote  888  424 | Pote área 1 (9) | Pot area 1 (9) | n/a
+pote  904  424 | Pote área 1 (10) | Pot area 1 (10) | n/a
+
+[2] Fase 1
+pote  632  392 | Pote área 2 (1) | Pot area 2 (1) | n/a
+pote 1656  152 | Pote área 2 (2) | Pot area 2 (2) | n/a
+
+[3] Fase 1
+pote  408  168 | Pote área 3 (1) | Pot area 3 (1) | n/a
+
+[4] Fase 2
+a0     16  416 | Placa EXIT área 4 (1) | EXIT sign area 4 (1) | canheadbutt
+a0    224  192 | Janela área 4 (2) | Window area 4 (2) | canheadbutt
+a0    240  304 | Janela grande área 4 (3) | Large window area 4 (3) | canheadbutt
+a0    288  192 | Janela área 4 (4) | Window area 4 (4) | canheadbutt
+a0    304  128 | Esqueleto da janela área 4 (5) | Window skeleton area 4 (5) | canheadbutt
+a0    400  128 | Janela área 4 (6) | Window area 4 (6) | canheadbutt
+a0    400  256 | Janela área 4 (7) | Window area 4 (7) | canheadbutt
+a0    624  256 | Janela grande área 4 (8) | Large window area 4 (8) | canheadbutt
+a0    640  128 | Janela área 4 (9) | Window area 4 (9) | canheadbutt
+a0    720  304 | Janela grande área 4 (10) | Large window area 4 (10) | canheadbutt
+a0    752  192 | Janela área 4 (11) | Window area 4 (11) | canheadbutt
+a0    816  192 | Janela área 4 (12) | Window area 4 (12) | canheadbutt
+e0    512  400 | Boca do poço área 4 (13) | Well mouth area 4 (13) | canbreakesatue
+pote  536  296 | Pote área 4 (15) | Pot area 4 (15) | n/a
+pote  552  296 | Pote área 4 (16) | Pot area 4 (16) | n/a
+pote  568  296 | Pote área 4 (17) | Pot area 4 (17) | n/a
+pote  584  296 | Pote área 4 (18) | Pot area 4 (18) | n/a
+pote  760   40 | Pote área 4 (19) | Pot area 4 (19) | n/a
+pote  776   40 | Pote área 4 (20) | Pot area 4 (20) | n/a
+
+[5] Fase 2
+pote  312  264 | Pote área 5 (1) | Pot area 5 (1) | n/a
+pote 1096  168 | Pote área 5 (2) | Pot area 5 (2) | n/a
+pote 1112  168 | Pote área 5 (3) | Pot area 5 (3) | n/a
+pote 1800  232 | Pote área 5 (4) | Pot area 5 (4) | n/a
+pote 1816  232 | Pote área 5 (5) | Pot area 5 (5) | n/a
+
+[6] Fase 2
+e0    400  128 | Coluna de ossos área 6 (1) | Bone column area 6 (1) | canbreakesatue
+e0    400  816 | Coluna de ossos área 6 (2) | Bone column area 6 (2) | canbreakesatue
+pote   48  872 | Pote área 6 (3) | Pot area 6 (3) | canbreakesatue
+pote   64  872 | Pote área 6 (4) | Pot area 6 (4) | canbreakesatue
+
+[7] Fase 2
+e0    416  384 | Coluna de ossos área 7 (1) | Bone column area 7 (1) | canbreakesatue
+e0    512  384 | Coluna de ossos área 7 (2) | Bone column area 7 (2) | canbreakesatue
+e0    672  384 | Coluna de ossos área 7 (3) | Bone column area 7 (3) | canbreakesatue
+
+[8 = 60] Fase 2
+pote   64  408 | Pote área 8 (1) | Pot area 8 (1) | canbreakesatue
+
+[9] Fase 2
+e0    144  384 | Lápide área 9 (1) | Tombstone area 9 (1) | canbreakesatue
+e0    352  384 | Lápide área 9 (2) | Tombstone area 9 (2) | canbreakesatue
+e0    416  288 | Pilha de ossos área 9 (3) | Bone pile area 9 (3) | canbreakesatue
+e0    752  336 | Lápide área 9 (5) | Tombstone area 9 (5) | canbreakesatue
+e0    768  256 | Pilha de ossos área 9 (6) | Bone pile area 9 (6) | canbreakesatue
+e0   1152  336 | Lápide área 9 (7) | Tombstone area 9 (7) | canbreakesatue
+e0   1184  240 | Pilha de ossos área 9 (8) | Bone pile area 9 (8) | canbreakesatue
+e0   1200  128 | Pilha de ossos área 9 (9) | Bone pile area 9 (9) | canbreakesatue
+e0   1472  208 | Lápide área 9 (10) | Tombstone area 9 (10) | canbreakesatue
+e0   1632  192 | Lápide área 9 (11) | Tombstone area 9 (11) | canbreakesatue
+pote 1336  360 | Pote área 9 (13) | Pot area 9 (13) | n/a
+
+[10] Fase 3
+a0    880  384 | Parede de pedra área 10 (1) | Rubble wall area 10 (1) | canheadbutt
+pote  408  344 | Pote área 10 (2) | Pot area 10 (2) | n/a
+
+[14 = 50 51] Fase 3
+a0   1584  304 | Parede de pedra área 14 (1) | Rubble wall area 14 (1) | canheadbutt, canbreakeblocks
+
+[21] Fase 4
+pote   72  968 | Pote área 21 (4) | Pot area 21 (4) | canfly
+pote  184 1304 | Pote área 21 (5) | Pot area 21 (5) | canfly
+pote  200 1304 | Pote área 21 (6) | Pot area 21 (6) | canfly
+pote  216 1304 | Pote área 21 (7) | Pot area 21 (7) | canfly
+pote  440 1528 | Pote área 21 (8) | Pot area 21 (8) | canfly
+
+[22] Fase 4
+a0    176  112 | Gárgula área 22 (2) | Gargoyle area 22 (2) | canfly, canheadbutt
+a0    256  112 | Gárgula área 22 (3) | Gargoyle area 22 (3) | canfly, canheadbutt
+
+[24] Fase 5
+a0      0  128 | Gárgula área 24 (1) | Gargoyle area 24 (1) | canheadbutt
+a0     80  128 | Gárgula área 24 (2) | Gargoyle area 24 (2) | canheadbutt
+pote  600  168 | Pote área 24 (3) | Pot area 24 (3) | canfly
+pote  616  168 | Pote área 24 (4) | Pot area 24 (4) | canfly
+pote  744  200 | Pote área 24 (5) | Pot area 24 (5) | canfly
+pote  760  200 | Pote área 24 (6) | Pot area 24 (6) | canfly
+pote 1224  200 | Pote área 24 (7) | Pot area 24 (7) | canfly
+pote 1240  104 | Pote área 24 (8) | Pot area 24 (8) | canfly
+pote 1240  200 | Pote área 24 (9) | Pot area 24 (9) | canfly
+pote 1256  104 | Pote área 24 (10) | Pot area 24 (10) | canfly
+pote 1544  184 | Pote área 24 (11) | Pot area 24 (11) | canfly
+pote 1560  184 | Pote área 24 (12) | Pot area 24 (12) | canfly
+
+[27 = 59] Fase 5
+e0    160  656 | Estátua área 27 (1) | Statue area 27 (1) | canbreakesatue
+e0    224  160 | Estátua área 27 (2) | Statue area 27 (2) | canbreakesatue
+e0    320  160 | Estátua área 27 (3) | Statue area 27 (3) | canbreakesatue
+e0    528  160 | Estátua área 27 (4) | Statue area 27 (4) | canbreakesatue
+e0    528  448 | Estátua área 27 (5) | Statue area 27 (5) | canbreakesatue
+e0    576  160 | Estátua área 27 (6) | Statue area 27 (6) | canbreakesatue
+pote   88  520 | Pote área 27 (8) | Pot area 27 (8) | canbreakesatue
+pote  104  520 | Pote área 27 (9) | Pot area 27 (9) | canbreakesatue
+pote  120  520 | Pote área 27 (10) | Pot area 27 (10) | canbreakesatue
+
+[28] Fase 5
+pote  200  184 | Pote área 28 (2) | Pot area 28 (2) | canswim, canbreakesatue / beat Crawler, canbreakesatue
+pote  216  184 | Pote área 28 (3) | Pot area 28 (3) | canswim, canbreakesatue / beat Crawler, canbreakesatue
+pote  296  152 | Pote área 28 (4) | Pot area 28 (4) | canswim, canbreakesatue / beat Crawler, canbreakesatue
+pote  312  152 | Pote área 28 (5) | Pot area 28 (5) | canswim, canbreakesatue / beat Crawler, canbreakesatue
+
+[29] Fase 6
+e0    608  576 | Pilha de ossos área 29 (1) | Bone pile area 29 (1) | canbreakesatue
+e0    768  352 | Pilha de ossos área 29 (2) | Bone pile area 29 (2) | canbreakesatue
+e0    976  416 | Pilha de ossos área 29 (3) | Bone pile area 29 (3) | canbreakesatue
+e0   1184  512 | Pilha de ossos área 29 (4) | Bone pile area 29 (4) | canbreakesatue
+e0   1568  352 | Pilha de ossos área 29 (5) | Bone pile area 29 (5) | canbreakesatue
+
+[30] Fase 6
+e0    320  512 | Pilha de ossos área 30 (1) | Bone pile area 30 (1) | canbreakesatue
+e0    464  352 | Pilha de ossos área 30 (2) | Bone pile area 30 (2) | canbreakesatue
+e0    608  176 | Pilha de ossos área 30 (3) | Bone pile area 30 (3) | canbreakesatue
+e0   1216  304 | Pilha de ossos área 30 (4) | Bone pile area 30 (4) | canbreakesatue
+pote 1128  408 | Pote área 30 (6) | Pot area 30 (6) | n/a
+
+[31] Fase 6
+a0    288  112 | Porta congelada área 31 (1) | Frozen door area 31 (1) | canheadbutt, canverticalclimb / canheadbutt, Vellum / canheadbutt, Claw
+a0    368  112 | Porta congelada área 31 (2) | Frozen door area 31 (2) | canheadbutt, canverticalclimb / canheadbutt, Vellum / canheadbutt, Claw
+
+[32] Fase 6
+a0     64   80 | Blocos área 32 (1) | Blocks area 32 (1) | canheadbutt, canverticalclimb / canheadbutt, Vellum / canheadbutt, Claw
+a0    320   80 | Blocos área 32 (2) | Blocks area 32 (2) | canheadbutt, canverticalclimb / canheadbutt, Vellum / canheadbutt, Claw
+
+[33] Fase 6
+e0    160  400 | Estátua de gelo área 33 (1) | Ice statue area 33 (1) | canheadbutt, canbreakesatue, canverticalclimb / canheadbutt, canbreakesatue, Vellum / canheadbutt, canbreakesatue, Claw
+e0    256  400 | Estátua de gelo área 33 (2) | Ice statue area 33 (2) | canheadbutt, canbreakesatue, canverticalclimb / canheadbutt, canbreakesatue, Vellum / canheadbutt, canbreakesatue, Claw
+e0    384  336 | Estátua de gelo área 33 (3) | Ice statue area 33 (3) | canheadbutt, canbreakesatue, canverticalclimb / canheadbutt, canbreakesatue, Vellum / canheadbutt, canbreakesatue, Claw
+
+[37] Castelo
+a0     64   96 | Vitral área 37 (1) | Stained glass area 37 (1) | canheadbutt
+a0   1120   96 | Vitral área 37 (5) | Stained glass area 37 (5) | canheadbutt
+
+[39] Castelo
+pote  840  280 | Pote área 39 (1) | Pot area 39 (1) | canheadbutt, canverticalclimb / canheadbutt, canspikegrabe
+pote  856  280 | Pote área 39 (2) | Pot area 39 (2) | canheadbutt, canverticalclimb / canheadbutt, canspikegrabe
+
+[41] Castelo
+a0   1216  272 | Vitral área 41 (1) | Stained glass area 41 (1) | canheadbutt, canverticalclimb / canheadbutt, canspikegrabe
+a0   1392  272 | Vitral área 41 (2) | Stained glass area 41 (2) | canheadbutt, canverticalclimb / canheadbutt, canspikegrabe
+a0   1568  272 | Vitral área 41 (3) | Stained glass area 41 (3) | canheadbutt, canverticalclimb / canheadbutt, canspikegrabe

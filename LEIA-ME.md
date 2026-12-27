@@ -20,8 +20,22 @@ Não precisa instalar nada nem ter internet. Precisa de Windows 10 (1903) ou mai
 - **Remover lentidão:** quando o jogo não termina o quadro a tempo, o console o repete. Aqui o relógio do vídeo espera o jogo. Quadro que já ficava pronto a tempo não muda. A carga de música, que congela o console por até um segundo, corre acelerada.
 - **Quick Swap:** L e R trocam de crest sem pausar, só entre as que você tem. Dá pra desligar em *Extras* e trocar os botões em *Controles*.
 - **Versão americana ou japonesa:** o Somulo da primeira luta como em cada uma (6 ou 3 golpes, bote e bola de fogo). Os textos não mudam.
+- **Randomizer** embutido (veja abaixo).
 - Ritmo dos quadros preso ao monitor.
 - Estados salvos, avanço rápido, teclado e controle.
+
+## Randomizer
+
+*Ainda não está no zip da 1.2.2: por enquanto, só compilando.*
+
+Item *Randomizer* do menu inicial. Embaralha os itens do jogo dentro do próprio programa, com a sua ROM original: não gera nem pede ROM modificada. O mesmo nome de seed, com as mesmas opções, dá o mesmo jogo do Demon's Crest Open Randomizer (DCOR) 0.3.5.
+
+- **Simples:** modo (Limitado, Clássico e Clássico Extra), dificuldade de 1 a 5, o que abre o castelo (5 Vellums, todos os chefes, as 4 crests de transformação ou todos os HPs) e extras: crest inicial sorteada, cabeçada como item, pular o Somulo e prevenção contra ficar preso.
+- **Avançado:** nível da lógica, o que entra no sorteio, densidade, remoção de itens, ritmo, prioridade por item e mais. As opções podem ser salvas em presets `.json`, os mesmos do DCOR, na pasta `presets`.
+- **Shopsanity** (no Avançado): os spells e as poções das lojas viram itens a achar, cada loja do mapa vende um item sorteado e o dinheiro vai até 9999.
+- **Spoiler** na tela e, se você pedir, em texto na pasta `spoilers`.
+- O progresso fica nos **estados salvos**, que levam a seed junto. A senha do jogo não guarda o progresso do randomizer.
+- Preso num lugar? **Select** tira metade da vida a cada aperto; com 1 de vida, mata.
 
 ## Compilar
 
@@ -59,6 +73,8 @@ Dá pra trocar as teclas do jogo, da troca de crest, de salvar, carregar, vaga e
 Criado por **Natan Anile** ([YouTube](https://www.youtube.com/@NatanAnile), [Twitch](https://www.twitch.tv/natan_anile)). Auxílio de programação: Claude Opus 5.6.
 
 Agradecimentos aos playtesters: BloodDJuan, GR_Planet, Thzero_On, MetroidGameplays, Asvel21.
+
+O randomizer vem do Demon's Crest Open Randomizer (DCOR), também de Natan Anile, com colaboração do Asvel na lógica e nas ideias; o trabalho de FredYeye serviu de referência de conferência, sem código dele.
 
 Copyright (C) 2026 Natan Anile. Este programa é software livre sob a [GNU General Public License, versão 3](LICENSE), e não tem garantia.
 O que é de outros mantém a licença própria: o `nucleo/` é adaptado do LakeSnes, de angelo_wf e colaboradores (MIT, `nucleo/LICENSE.txt`), e a fonte da janela é a Roboto (Apache 2.0, `pacote/fontes/`). O SDL2 (zlib) é baixado na montagem.

@@ -1,4 +1,5 @@
 #include "gravacao.h"
+#include "rando.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,6 +8,7 @@
 
 // Arquivo: "DCG1", CRC da ROM (4) e registros:
 //   'B' botões(2) quantos(2)   'O' opções(1)   'R' reinício   'E' tamanho(4) estado: carregado pela pessoa   'P' o mesmo: prova periódica
+//   'S' tamanho(2) texto: a seed do randomizer que vale daqui pra frente; vazio = jogo original
 static FILE *arq, *txt;
 static uint32_t total;
 static uint16_t botoes, seguidos;
@@ -64,6 +66,14 @@ void grav_quadro(Snes* snes) {
 }
 
 void grav_reinicio(void) { if(arq) { fecha_botoes(); fputc('R', arq); } }
+void grav_seed(const char* seed) {
+  uint16_t t = (uint16_t) strlen(seed);
+  if(!arq) return;
+  fecha_botoes();
+  fputc('S', arq);
+  poe(&t, 2);
+  poe(seed, t);
+}
 void grav_estado(Snes* snes) { if(arq) poe_estado(snes, 'E'); }
 uint32_t grav_total(void) { return total; }
 void grav_descarrega(void) { if(arq) { fecha_botoes(); fflush(arq); } if(txt) fflush(txt); }
@@ -84,6 +94,8 @@ int grav_refaz(const char* arquivo, Snes* snes, int trecho, int* igual, void (*c
   uint32_t crc = 0, q = 0;
   if(!d || tam < 8 || memcmp(d, "DCG1", 4) || (memcpy(&crc, d + 4, 4), crc != RT_CRC_ROM)) { free(d); return -1; }
   static uint8_t meu[1 << 20];
+  static Rando seed;
+  rando_liga(snes, NULL);
   bool dentro = trecho == 0;
   int op = 0;
   *igual = -1;
@@ -99,6 +111,19 @@ int grav_refaz(const char* arquivo, Snes* snes, int trecho, int* igual, void (*c
     } else if(tipo == 'O') {
       if(p >= tam) break;
       op = d[p++];
+    } else if(tipo == 'S') {
+      uint16_t t;
+      char s[TAM_SEED];
+      if(p + 2 > tam) break;
+      memcpy(&t, d + p, 2);
+      p += 2;
+      if(t > tam - p || t >= TAM_SEED) break;
+      memcpy(s, d + p, t);
+      s[t] = 0;
+      p += t;
+      rando_liga(snes, NULL);
+      if(t && !rando_da_seed(&seed, snes->cart->rom, s)) { free(d); return -1; }
+      if(t) rando_liga(snes, &seed);
     } else if(tipo == 'R') {
       if(dentro) snes_reset(snes, true);
     } else if(tipo == 'E' || tipo == 'P') {

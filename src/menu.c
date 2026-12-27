@@ -29,10 +29,12 @@ enum { BT_B = 1, BT_Y = 2, BT_START = 8, BT_CIMA = 16, BT_BAIXO = 32, BT_ESQ = 6
 enum { PRETO = 0xFF000000u };
 static const uint32_t cinza_cor[4] = {0, 0xFFDEDEDEu, 0xFFA0A0A0u, 0xFF484848u};     // os 3 tons da fonte em cinza: opção não escolhida
 
-typedef enum { IT_INICIAR, IT_OPCOES, IT_SOBRE, IT_YOUTUBE, IT_TWITCH, IT_SAIR, IT_TELA_CHEIA, IT_ESCALA, IT_VOLUME, IT_MUSICA, IT_EFEITOS, IT_LENTIDAO, IT_IDIOMA, IT_VOLTAR, IT_REINICIAR, IT_PADRAO, IT_BOTAO, IT_RAPIDO = IT_BOTAO + N_ENTRADAS, IT_SWAP, IT_VERSAO, N_ITENS } Item;
+typedef enum { IT_INICIAR, IT_OPCOES, IT_SOBRE, IT_YOUTUBE, IT_TWITCH, IT_SAIR, IT_TELA_CHEIA, IT_ESCALA, IT_VOLUME, IT_MUSICA, IT_EFEITOS, IT_LENTIDAO, IT_IDIOMA, IT_VOLTAR, IT_REINICIAR, IT_PADRAO, IT_BOTAO, IT_RAPIDO = IT_BOTAO + N_ENTRADAS, IT_SWAP, IT_RANDO, IT_INICIO, IT_VERSAO, N_ITENS } Item;
 // nome (até 17 letras) e duas linhas de explicação (até 26 letras cada), em português e em inglês
 static const struct { const char *nome, *l1, *l2; } itens[N_ITENS][2] = {
   [IT_INICIAR] = {{"INICIAR JOGO", "COMEÇA PELA ABERTURA.", ""}, {"START GAME", "FROM THE OPENING.", ""}},
+  [IT_RANDO] = {{"RANDOMIZER", "OS ITENS TROCAM DE LUGAR.", ""}, {"RANDOMIZER", "THE ITEMS CHANGE PLACES.", ""}},
+  [IT_INICIO] = {{"MENU INICIAL", "SAI DESTA PARTIDA.", "PERDE O QUE NÃO SALVOU."}, {"MAIN MENU", "LEAVES THIS GAME.", "UNSAVED PROGRESS IS LOST."}},
   [IT_OPCOES] = {{"OPÇÕES", "TELA, SOM E VELOCIDADE.", "NO JOGO, APERTE F1."}, {"OPTIONS", "SCREEN, SOUND AND SPEED.", "IN GAME, PRESS F1."}},
   [IT_SOBRE] = {{"SOBRE", "QUEM FEZ ESTA VERSÃO.", ""}, {"ABOUT", "WHO MADE THIS VERSION.", ""}},
   [IT_SAIR] = {{"SAIR", "FECHA O PROGRAMA.", ""}, {"EXIT", "CLOSES THE PROGRAM.", ""}},
@@ -59,7 +61,7 @@ static const struct { const char *nome, *l1, *l2; } itens[N_ITENS][2] = {
   [IT_RAPIDO] = {{"AVANÇO RÁPIDO", "VELOCIDADE AO SEGURAR A", "TECLA DE ACELERAR."}, {"FAST FORWARD", "SPEED WHILE HOLDING THE", "SPEED UP KEY."}},
   BOTAO(6, "ESQUERDA", "LEFT"), BOTAO(7, "DIREITA", "RIGHT"), BOTAO(8, "A", "A"), BOTAO(9, "X", "X"), BOTAO(10, "L", "L"), BOTAO(11, "R", "R"),
 };
-static const Item lista_inicial[] = {IT_INICIAR, IT_OPCOES, IT_SOBRE, IT_SAIR};
+static const Item lista_inicial[] = {IT_INICIAR, IT_RANDO, IT_OPCOES, IT_SOBRE, IT_SAIR};
 static const Item lista_sobre[] = {IT_YOUTUBE, IT_TWITCH, IT_VOLTAR};
 // Sobre: papel (em cinza) e nome (nas cores do jogo). Desenhado com 5 pontos por ponto do menu: cabe letra menor que a do jogo.
 static const struct { const char *papel[2], *nome[2]; int meio, y, tam; } creditos[] = {
@@ -71,7 +73,7 @@ static const struct { const char *papel[2], *nome[2]; int meio, y, tam; } credit
 static const char* creditos_resto = "METROIDGAMEPLAYS, ASVEL21";          // a segunda linha dos playtesters
 static const char* aviso_legal[2][4] = {{"DEMON'S CREST É MARCA REGISTRADA DA CAPCOM.", "TODOS OS DIREITOS ESTÃO RESERVADOS.", "ESSE É UM PROJETO DE FÃ", "E SEM FINS LUCRATIVOS."},
   {"DEMON'S CREST IS A TRADEMARK OF CAPCOM.", "ALL RIGHTS RESERVED.", "THIS IS A NON PROFIT FAN PROJECT.", ""}};
-static const Item lista_geral[] = {IT_TELA_CHEIA, IT_ESCALA, IT_IDIOMA, IT_VOLTAR, IT_REINICIAR, IT_SAIR};     // as duas últimas só com o jogo aberto
+static const Item lista_geral[] = {IT_TELA_CHEIA, IT_ESCALA, IT_IDIOMA, IT_VOLTAR, IT_INICIO, IT_REINICIAR, IT_SAIR};     // as três últimas só com o jogo aberto
 static const Item lista_extras[] = {IT_SWAP, IT_LENTIDAO, IT_RAPIDO, IT_VERSAO, IT_VOLTAR};
 static const Item lista_som[] = {IT_VOLUME, IT_MUSICA, IT_EFEITOS, IT_VOLTAR};
 static const Item lista_controles[] = {IT_BOTAO + 4, IT_BOTAO + 5, IT_BOTAO + 6, IT_BOTAO + 7, IT_BOTAO + 0, IT_BOTAO + 1, IT_BOTAO + 8, IT_BOTAO + 9, IT_BOTAO + 10, IT_BOTAO + 11,
@@ -87,12 +89,12 @@ static bool jogando, confirma, reservada;
 static int cursor, segurado, tempo, relogio, aba, coluna, rolagem;     // cursor -1 = na barra de abas; coluna 0 = teclado, 1 = controle
 
 static const Item* lista(int* n) {
-  if(menu_tela == MENU_INICIAL) { *n = 4; return lista_inicial; }
+  if(menu_tela == MENU_INICIAL) { *n = 5; return lista_inicial; }
   if(menu_tela == MENU_SOBRE) { *n = 3; return lista_sobre; }
   if(aba == ABA_SOM) { *n = 4; return lista_som; }
   if(aba == ABA_CONTROLES) { *n = 20; return lista_controles; }
   if(aba == ABA_EXTRAS) { *n = 5; return lista_extras; }
-  *n = jogando ? 6 : 4;
+  *n = jogando ? 7 : 4;
   return lista_geral;
 }
 
@@ -108,8 +110,9 @@ void menu_abre(MenuTela tela, bool em_jogo) {
 MenuAcao menu_volta(void) {
   if(menu_captura) { menu_captura = CAPTURA_NADA; return ACAO_NADA; }
   if(jogando) { menu_tela = MENU_FECHADO; return ACAO_VOLTAR; }
-  if(menu_tela == MENU_OPCOES) { menu_abre(MENU_INICIAL, false); cursor = 1; }
-  else if(menu_tela == MENU_SOBRE) { menu_abre(MENU_INICIAL, false); cursor = 2; }
+  if(menu_tela == MENU_OPCOES) { menu_abre(MENU_INICIAL, false); cursor = 2; }
+  else if(menu_tela == MENU_SOBRE) { menu_abre(MENU_INICIAL, false); cursor = 3; }
+  else if(menu_tela == MENU_RANDO) { menu_abre(MENU_INICIAL, false); cursor = 1; }
   return ACAO_NADA;
 }
 
@@ -137,15 +140,18 @@ static MenuAcao escolhe(Config* c, bool ok, int lado) {               // ok = co
   switch(it) {
     case IT_INICIAR: if(ok) { menu_tela = MENU_FECHADO; return ACAO_INICIAR; } break;
     case IT_OPCOES: if(ok) menu_abre(MENU_OPCOES, false); break;
+    case IT_RANDO: if(ok) menu_abre(MENU_RANDO, false); break;
     case IT_SOBRE: if(ok) { menu_abre(MENU_SOBRE, false); cursor = 2; } break;
     case IT_YOUTUBE: if(ok) return ACAO_YOUTUBE; break;
     case IT_TWITCH: if(ok) return ACAO_TWITCH; break;
     case IT_VOLTAR: if(ok) return menu_volta(); break;
     case IT_SAIR:
+    case IT_INICIO:
     case IT_REINICIAR:
       if(!ok) break;
       if(jogando && !confirma) { confirma = true; break; }        // com partida aberta, pede de novo
       if(it == IT_SAIR) return ACAO_SAIR;
+      if(it == IT_INICIO) return ACAO_INICIO;
       menu_tela = MENU_FECHADO;
       return ACAO_REINICIAR;
     case IT_PADRAO: if(ok) return ACAO_PADRAO; break;
@@ -220,11 +226,11 @@ MenuAcao menu_capturou(Config* c, int codigo) {
 // ------------------------------------------------------------------ lugares na tela, os mesmos pro desenho e pro mouse
 enum { X_NOME = 44, X_VALOR = 226, X_TECLA = 145, X_CONTROLE = 209, X_SETAS = 209 };
 static int linha_y(int i) {
-  if(menu_tela == MENU_INICIAL) return 74 + i * 20;
+  if(menu_tela == MENU_INICIAL) return 60 + i * 18;
 
   return aba == ABA_CONTROLES ? 49 + (i - rolagem) * 12 : 38 + i * 15;
 }
-static int linha_a(void) { return menu_tela != MENU_OPCOES ? 20 : aba == ABA_CONTROLES ? 12 : 15; }
+static int linha_a(void) { return menu_tela != MENU_OPCOES ? 18 : aba == ABA_CONTROLES ? 12 : 15; }
 
 static const struct { int x, y, l, a; } sobre_lugar[3] = {{159, 63, 18, 14}, {186, 63, 11, 14}, {104, 187, 48, 12}};       // YouTube, Twitch, voltar
 
@@ -374,7 +380,7 @@ void menu_desenha(uint32_t* px, const Config* c) {
     figura(placa_px, placa_l, placa_a, 0, 4);
     painel(14, 18, 136, 140);
     figura(brasao_px, brasao_l, brasao_a, 155, 44);
-    centro("DEMON'S CREST", 82, 38, false);
+    centro("DEMON'S CREST", 82, 34, false);
     painel(14, 162, 228, 44);
   } else {
     const struct Lugar* lugar = lugar_aba[en];

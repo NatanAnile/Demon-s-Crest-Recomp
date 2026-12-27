@@ -67,6 +67,10 @@ struct Snes {
   bool semImagem; // não desenha os pixels (teste e avanço rápido)
   bool semLentidao; // o fim do quadro espera o jogo terminar as contas (ver snes_runCycles)
   bool versaoJaponesa; // o Somulo da 1ª luta se comporta como no Demon's Blazon (ver ganchos.c)
+  bool romDeFora; // teste: ROM modificada no interpretador, sem os ganchos do recomp (só a troca de área)
+  const SpriteProprio* proprios; // desenhos fora da VRAM; NULL = nenhum
+  const uint8_t* spriteDono; // e qual cada um dos 128 sprites usa: 0 = o da VRAM, n = proprios[n - 1]. Fica na RAM do console, pra ir no estado salvo
+  const struct Rando* rando; // seed em jogo; NULL = jogo original (ver src/rando.h)
   int folga; // quanto ainda dá pra esperar neste quadro
   void* extra; // dados de quem usa (ganchos)
 };

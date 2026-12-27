@@ -9,6 +9,7 @@ extern uint32_t grav_cada;                           // quadros entre dois estad
 bool grav_abre(const char* pasta);                   // cria AAAAMMDD_HHMMSS.dcg e .txt (engasgos e marcas) na pasta
 void grav_quadro(Snes* snes);                        // logo antes de cada rt_quadro, com os botões já postos
 void grav_reinicio(void);                            // logo depois de snes_reset(snes, true)
+void grav_seed(const char* seed);                    // randomizer: a seed que passou a valer ("" = jogo original), antes do reinício ou do estado que vem com ela
 void grav_estado(Snes* snes);                        // logo depois de carregar um estado salvo
 void grav_nota(const char* fmt, ...);                // linha no .txt, com o número do quadro na frente
 void grav_descarrega(void);                          // manda pro disco: se o programa cair, perde no máximo 1 segundo

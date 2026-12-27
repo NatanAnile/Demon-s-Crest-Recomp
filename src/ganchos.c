@@ -1,6 +1,7 @@
 // Ganchos: funções em C chamadas em endereços do jogo (dados/ganchos.txt), iguais no modo traduzido e no interpretado.
 // É por aqui que entra código nativo novo: ler e escrever snes->ram, mudar cpu->pc e devolver true.
 #include "ganchos.h"
+#include "rando.h"
 
 // Troca de área pro teste e pro menu de depuração: os mesmos dois pontos que o validador do decomp usa.
 bool gancho_desvio(Snes* snes) {
@@ -23,8 +24,8 @@ bool gancho_area(Snes* snes) {
 }
 
 // Somulo da 1ª luta como na ROM japonesa (Demon's Blazon). Endereços e comparação: nota "Versao japonesa x americana" do decomp.
-bool gancho_jp_somulo_vida(Snes* snes) {              // 83:8A3E, STA $36: vida 4 em vez de 7 (morre com 1: 3 acertos em vez de 6)
-  if(snes->versaoJaponesa) snes->cpu->a = (snes->cpu->a & 0xFF00) | 4;
+bool gancho_jp_somulo_vida(Snes* snes) {              // 83:8A3E, STA $36: vida 4 em vez de 7 (morre com 1: 3 acertos em vez de 6). O randomizer também usa
+  if(snes->versaoJaponesa || snes->rando) snes->cpu->a = (snes->cpu->a & 0xFF00) | 4;
   return false;
 }
 
@@ -52,7 +53,7 @@ bool gancho_jp_somulo_parede(Snes* snes) {            // 83:8E51: a bola anda se
 // O pedido vem nos bits 12 (anterior) e 13 (próxima) dos botões, que a gravação guarda e o console não vê. O gancho grava a crest como o
 // menu (84:8DBE) e chama as rotinas que o menu chama ao fechar, uma por vez: cada uma volta pra este mesmo endereço. O passo fica na RAM,
 // numa parte que o jogo não usa ($1F9A em diante), pra valer também em estado salvo e na repetição de uma partida.
-enum { QS_ANTES = 0x1F9A, QS_PASSO, QS_ARMA, QS_FORMA, QS_FORMA_ANTES, QS_DB, QS_ICONE, QS_HUD = 0x1FA4, QS_VOLTA = 0x86A7 };
+enum { QS_ANTES = 0x1F9A, QS_ARMA = 0x1F9C, QS_FORMA, QS_FORMA_ANTES, QS_DB, QS_ICONE, QS_HUD = 0x1FA4, QS_VOLTA = 0x86A7 };
 
 static bool crest_chama(Snes* snes, uint32_t rotina, bool jsr) {       // jsr: rotina do banco 84 que acaba em RTS; volta pelo RTL de 84:8DE5
   Cpu* c = snes->cpu;
@@ -76,8 +77,17 @@ static bool crest_pode(const uint8_t* r) {           // Firebrand em cena, num e
     !r[0xFF] && !r[0xE5C];
 }
 
+bool crest_troca(Snes* snes, int arma) {             // começa a trocar pra esta: 0 Fire, 1 Buster, 2 Tornado, 3 Claw, 4 Demon Fire, 5 Earth, 6 Air, 7 Water, 8 Time, 9 Ultimate
+  static const uint8_t formas[10] = {0, 0, 0, 0, 0, 6, 4, 2, 8, 0x0A};          // $1002
+  uint8_t* r = snes->ram;
+  r[QS_ARMA] = (uint8_t) (arma * 2);
+  r[QS_FORMA] = formas[arma];
+  r[QS_FORMA_ANTES] = r[0x1002];
+  r[QS_DB] = snes->cpu->db;
+  return crest_chama(snes, 0x809AAA, false);         // apaga os tiros
+}
+
 bool gancho_crest(Snes* snes) {
-  static const uint8_t formas[10] = {0, 0, 0, 0, 0, 6, 4, 2, 8, 0x0A};          // $1002 por arma: Fire, Buster, Tornado, Claw, Demon Fire, Earth, Air, Water, Time, Ultimate
   static const uint8_t icone_forma[6] = {0, 4, 2, 0, 6, 8}, paleta[10] = {0x08, 0x0C, 0x1C, 0x14, 0x04, 0x04, 0x0C, 0x1C, 0x14, 0x08};      // $81:9C5A e $81:9FBA
   uint8_t* r = snes->ram;
   Cpu* c = snes->cpu;
@@ -85,16 +95,12 @@ bool gancho_crest(Snes* snes) {
     case 0: {
       int b = snes->input1->currentState >> 12 & 3, novo = b & ~r[QS_ANTES];
       if(r[QS_ANTES] != b) r[QS_ANTES] = (uint8_t) b;
-      if(!novo || !crest_pode(r)) return false;
-      int tem = 1 | (r[0x1E51] | (r[0x1E52] & 1) << 8) << 1, atual = r[0x1054] / 2, a = atual;     // a Fire todo mundo tem
-      if(atual > 9) return false;
+      if(!novo || !crest_pode(r)) return rando_fim_dos_objetos(snes, false);
+      int tem = !rando_sem_fire(snes) | (r[0x1E51] | (r[0x1E52] & 1) << 8) << 1, atual = r[0x1054] / 2, a = atual;     // a Fire todo mundo tem, menos no randomizer com crest inicial
+      if(atual > 9) return rando_fim_dos_objetos(snes, false);
       do a = (a + (novo & 2 ? 1 : 9)) % 10; while(!(tem >> a & 1) && a != atual);
-      if(a == atual) return false;                   // só tem esta
-      r[QS_ARMA] = (uint8_t) (a * 2);
-      r[QS_FORMA] = formas[a];
-      r[QS_FORMA_ANTES] = r[0x1002];
-      r[QS_DB] = c->db;
-      return crest_chama(snes, 0x809AAA, false);     // apaga os tiros
+      if(a == atual) return rando_fim_dos_objetos(snes, false);                          // só tem esta
+      return crest_troca(snes, a);
     }
     case 1:
       r[0x1002] = r[QS_FORMA];
@@ -131,8 +137,9 @@ bool gancho_crest(Snes* snes) {
       crest_chama(snes, 0x80BD51, false);            // som do menu
       c->a = 0x1B;
       return true;
+    case QS_TROCOU: r[QS_PASSO] = 0; return rando_fim_dos_objetos(snes, true);
     default:                                         // acabou: volta pra instrução deste endereço, como se nada tivesse passado
-      r[QS_PASSO] = 0;
+      r[QS_PASSO] = QS_TROCOU;
       c->mf = c->xf = false;
       c->db = r[QS_DB];
       c->pc = QS_VOLTA;

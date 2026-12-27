@@ -28,6 +28,10 @@ AJUDA = T("""
   python recomp.py gravacao             prova que uma partida gravada se repete byte a byte
   python recomp.py revisa [--importa]   refaz as partidas gravadas (gravar=1) e diz o que nunca tinha rodado; --importa manda pro decomp
   python recomp.py repete               refaz as partidas gravadas no modo traduzido e confere cada trecho
+  python recomp.py sorteio [N]          randomizer: N seeds com opções sorteadas têm que sair iguais às do DCOR (--tabelas relê os dados dele)
+  python recomp.py rando [N]            randomizer: N seeds jogadas ao lado da ROM do DCOR, trecho por trecho (a ROM fica só em build/; LOJA=1 só com o Shopsanity; --do-pacote usa o programa do pacote)
+  python recomp.py insano [N]           randomizer, modo Insano: confere dados/insano.txt com a ROM, N seeds e cada lugar novo quebrado no jogo
+  python recomp.py fim                  randomizer, Dark Demon por último: os dois caminhos jogados do mapa ao final 4
   python recomp.py fotos                PNG de cada área em saida/fotos
   python recomp.py janela [N]           o programa de verdade, escondido e mudo, por N quadros
   python recomp.py arte                 recorta de novo as peças do menu
@@ -46,6 +50,8 @@ AJUDA = T("""
   python recomp.py recording            proves that a recorded game replays byte for byte
   python recomp.py review [--import]    replays the recorded games (gravar=1) and lists code never seen before
   python recomp.py replay               replays the recorded games with the recompiled code and checks every stretch
+  python recomp.py seeds [N]            randomizer: N seeds with random options must match DCOR's (--tabelas reads its data again)
+  python recomp.py rando [N]            randomizer: N seeds run side by side with DCOR's ROM, piece by piece (that ROM stays in build/)
   python recomp.py photos               one PNG per area in saida/fotos
   python recomp.py window [N]           the real program, hidden and silent, for N frames
   python recomp.py art                  cuts the menu pieces again
@@ -55,7 +61,7 @@ AJUDA = T("""
   python recomp.py testpackage          uses the package as a player would: refuses wrong ROMs, builds, compares, menu and recorded game
 """)
 INGLES = dict(setup='prepara', all='tudo', translate='traduz', build='compila', test='testa', slowdown='lentidao', recording='gravacao', review='revisa', replay='repete', compare='confere', photos='fotos', window='janela',
-              art='arte', export='exporta', play='joga', package='pacote', testpackage='provapacote', **{'--quick': '--rapido', '--redo': '--refaz', '--import': '--importa'})
+              art='arte', export='exporta', play='joga', package='pacote', testpackage='provapacote', seeds='sorteio', **{'--quick': '--rapido', '--redo': '--refaz', '--import': '--importa'})
 N_AREAS = 76                                         # áreas de fase; dali em diante são telas de sistema, que não se abrem por porta
 FALTAS = os.path.join('dados', 'faltas.txt')
 TESTE = os.path.join(RAIZ, 'build', 'dc_teste.exe')
@@ -162,7 +168,7 @@ def compila():
     t = time.time()
     os.makedirs('build', exist_ok=True)
     sdl = SDL
-    comuns = ['nucleo/' + f for f in sorted(os.listdir('nucleo')) if f.endswith('.c')] + ['src/rt.c', 'src/ganchos.c', 'src/gravacao.c', 'gerado/ganchos_tab.c']
+    comuns = ['nucleo/' + f for f in sorted(os.listdir('nucleo')) if f.endswith('.c')] + ['src/rt.c', 'src/ganchos.c', 'src/gravacao.c', 'src/sorteio.c', 'src/itens_gfx.c', 'src/rando.c', 'src/rando_loja.c', 'src/rando_preset.c', 'gerado/ganchos_tab.c']
     jogo = ['gerado/' + f for f in sorted(os.listdir('gerado')) if f.endswith('.c') and f not in ('ganchos_tab.c', 'moldes.c', 'moldes_fonte.c', 'lista.c')]
     so_pacote = ['gerado/moldes.c', 'gerado/lista.c', 'src/monta.c', 'src/arte.c', 'src/montador.c']
     n = ['cflags = /nologo /O2 /Ob3 /MD /std:c11 /utf-8 /W3 /wd4244 /wd4267 /wd4146 /wd4996 /wd4018 /wd4305 /D_CRT_SECURE_NO_WARNINGS',
@@ -172,11 +178,11 @@ def compila():
     # cabeçalhos declarados à mão: a saída do /showIncludes sai no idioma do Windows e o ninja não a entendia
     h = lambda d: ['%s/%s' % (d, f) for f in sorted(os.listdir(d)) if f.endswith('.h')]
     dep = {}
-    for c in comuns + jogo + ['src/teste.c', 'src/menu.c', 'src/main.c'] + so_pacote:
+    for c in comuns + jogo + ['src/teste.c', 'src/teste_rando.c', 'src/teste_insano.c', 'src/teste_fim.c', 'src/menu.c', 'src/rando_tela.c', 'src/main.c'] + so_pacote:
         d = h('nucleo') + (h('src') if not c.startswith('nucleo') else []) + (['gerado/ops.h'] if c.startswith('gerado/bloco') else []) + \
             (['gerado/arte.h'] if c == 'src/menu.c' else [])
         if c.startswith('gerado') and c not in so_pacote:
-            d = [x for x in d if x not in ('src/menu.h', 'src/ganchos.h', 'src/gravacao.h', 'src/modulo.h', 'src/montador.h', 'src/canais.h')]
+            d = [x for x in d if x not in ('src/menu.h', 'src/ganchos.h', 'src/gravacao.h', 'src/modulo.h', 'src/montador.h', 'src/canais.h', 'src/sorteio.h', 'src/itens_gfx.h', 'src/sorteio_dados.h', 'src/rando.h', 'src/rando_dados.h', 'src/teste_rando.h', 'src/rando_tela.h', 'src/rando_textos.h', 'src/rando_preset.h', 'src/insano_dados.h')]
         dep[c] = d
         if c in so_pacote:
             continue
@@ -186,19 +192,19 @@ def compila():
     base = ' '.join(map(obj, comuns + jogo))
     n += ['rule rc', '  command = rc /nologo /fo$out $in']
     n += ['build build/obj/recurso.res: rc src/recurso.rc | dados/icone.ico src/programa.manifest']
-    n += ['build build/dc_teste.exe: link %s %s' % (base, obj('src/teste.c')),
-          'build build/DemonsCrest.exe: link %s %s %s build/obj/recurso.res' % (base, obj('src/menu.c'), obj('src/main.c')),
-          '  libs = /SUBSYSTEM:WINDOWS /MANIFEST:NO /LIBPATH:%s/lib/x64 SDL2main.lib SDL2.lib shell32.lib' % sdl,
+    n += ['build build/dc_teste.exe: link %s %s' % (base, obj('src/teste.c') + ' ' + obj('src/teste_rando.c') + ' ' + obj('src/teste_insano.c') + ' ' + obj('src/teste_fim.c')),
+          'build build/DemonsCrest.exe: link %s %s %s build/obj/recurso.res' % (base, obj('src/menu.c') + ' ' + obj('src/rando_tela.c'), obj('src/main.c')),
+          '  libs = /SUBSYSTEM:WINDOWS /MANIFEST:NO /LIBPATH:%s/lib/x64 SDL2main.lib SDL2.lib shell32.lib user32.lib gdi32.lib comdlg32.lib' % sdl,
           'default build/dc_teste.exe build/DemonsCrest.exe', '']
     # o programa do pacote: sem nada da ROM, sem depender do Visual C++ instalado (/MT); o jogo é ligado na memória, pelo src/monta.c
     n.insert(1, 'cpacote = ' + n[0].split(' = ')[1].replace('/MD', '/MT') + ' /DDC_PACOTE')
     objp = lambda c: 'build/obj_pacote/' + re.sub(r'\W', '_', c[:-2]) + '.obj'
-    for c in comuns + so_pacote + ['src/teste.c', 'src/menu.c', 'src/main.c']:
+    for c in comuns + so_pacote + ['src/teste.c', 'src/teste_rando.c', 'src/teste_insano.c', 'src/teste_fim.c', 'src/menu.c', 'src/rando_tela.c', 'src/main.c']:
         n += ['build %s: cc %s | %s' % (objp(c), c, ' '.join(x for x in dep[c] if x != 'gerado/arte.h')), '  cflags = $cpacote',
               '  extra = ' + ('/I%s/include' % sdl if c in ('src/main.c', 'src/montador.c') else '')]
     base = ' '.join(map(objp, comuns + so_pacote[:4]))
-    n += ['build build/pacote_bin/teste.exe: link %s %s build/obj/recurso.res' % (base, objp('src/teste.c')), '  libs = /MANIFEST:NO',
-          'build build/pacote_bin/DemonsCrest.exe: link %s %s build/obj/recurso.res' % (base, ' '.join(map(objp, ['src/montador.c', 'src/menu.c', 'src/main.c']))),
+    n += ['build build/pacote_bin/teste.exe: link %s %s build/obj/recurso.res' % (base, objp('src/teste.c') + ' ' + objp('src/teste_rando.c') + ' ' + objp('src/teste_insano.c') + ' ' + objp('src/teste_fim.c')), '  libs = /MANIFEST:NO',
+          'build build/pacote_bin/DemonsCrest.exe: link %s %s build/obj/recurso.res' % (base, ' '.join(map(objp, ['src/montador.c', 'src/menu.c', 'src/rando_tela.c', 'src/main.c']))),
           '  libs = /SUBSYSTEM:WINDOWS /MANIFEST:NO /LIBPATH:%s/lib/x64 SDL2main.lib SDL2.lib shell32.lib user32.lib gdi32.lib comdlg32.lib bcrypt.lib' % sdl, '']
     open('build.ninja', 'w', encoding='utf-8', newline='\n').write('\n'.join(n))
     if not os.path.exists('gerado/arte.h'):          # a arte do menu sai do próprio jogo: precisa do dc_teste antes
@@ -207,6 +213,10 @@ def compila():
     ninja('')
     if not os.path.exists('build/SDL2.dll'):
         shutil.copy(sdl + '/lib/x64/SDL2.dll', 'build/SDL2.dll')
+    os.makedirs('build/dados', exist_ok=True)       # a letra da tela do randomizer; no pacote já vai junto
+    for f in ('Roboto-Regular.ttf', 'Roboto-Bold.ttf'):
+        if not os.path.exists('build/dados/' + f):
+            shutil.copy('pacote/fontes/' + f, 'build/dados/')
     if not os.path.exists('build/config.ini'):
         open('build/config.ini', 'w', encoding='utf-8').write(open('dados/config_padrao.ini', encoding='utf-8').read().replace('@ROM@', ROM))
     print(T('compilado em %.0f s: build/DemonsCrest.exe (%d KB)', 'built in %.0f s: build/DemonsCrest.exe (%d KB)') % (time.time() - t, os.path.getsize('build/DemonsCrest.exe') // 1024))
@@ -355,6 +365,12 @@ def menu():
         os.makedirs(p)
         for f in PROGRAMA:
             shutil.copy(f, p)
+        if nome.startswith('rando'):
+            shutil.copytree('pacote/fontes', p + '/dados')
+        if nome == 'rando_loja':
+            os.makedirs(p + '/fora')
+            open(p + '/fora/Só poções.json', 'w', encoding='utf-8').write('{"name": "x", "advanced": {"diff": "2", "pool": ["potion", "crests"], "density": 33, "shop": "rando", "value": "insane", "starter": "claw"}}')
+            open(p + '/fora/ruim.json', 'w').write('{"advanced": ')
         if nome == 'crest':
             os.makedirs(p + '/salvos')
             shutil.copy('saida/crests/estado1.dc', p + '/salvos')
@@ -362,6 +378,10 @@ def menu():
         subprocess.run([os.path.join(RAIZ, p, 'DemonsCrest.exe'), '--oculta', '--roteiro', roteiro], cwd=p, env=env, timeout=170, stdout=subprocess.DEVNULL)
         log = {l.split()[0]: dict(x.split('=') for x in l.split()[1:]) for l in open(p + '/roteiro.log', encoding='utf-8')}
         cfg = open(p + '/config.ini', encoding='utf-8').read()
+        log['textos'] = {f: open(p + '/spoilers/' + f, encoding='utf-8').read() for f in os.listdir(p + '/spoilers')} if os.path.isdir(p + '/spoilers') else {}
+        log['presets'] = {f: json.load(open(p + '/presets/' + f, encoding='utf-8')) for f in os.listdir(p + '/presets')} if os.path.isdir(p + '/presets') else {}
+        for f in [f for f in os.listdir(p) if f.startswith('rando_') and f.endswith('.bmp')]:
+            shutil.move(p + '/' + f, 'saida/' + f)
         shutil.rmtree(p)
         return log, cfg
 
@@ -376,8 +396,8 @@ def menu():
     geral = 'log=a,' + ok + 'log=tela_cheia,' + baixo + dir_ + 'log=escala,' + baixo + ok + 'log=idioma,'
     extras = aba * 2 + ok + 'log=quick_swap,' + baixo + ok + 'log=sem_lentidao,' + baixo + dir_ + 'log=velocidade,' + baixo + ok + 'log=versao,'
     sons = aba + esq + 'log=volume,' + baixo + ok + 'log=musica,' + baixo + ok + 'log=efeitos,'
-    casos = [('opcoes', 'idioma=0', '0:3,' + baixo + ok + geral + sons + extras + baixo + ok + 'log=fim'),
-             ('controles', 'idioma=0', '0:3,' + baixo + ok + aba * 2 + 'log=a,' + ok + 'log=espera,tecla=I,0:2,log=tecla,' + baixo + dir_ + ok + 'botao=x,0:2,log=botao,' + esq + ok +
+    casos = [('opcoes', 'idioma=0', '0:3,' + baixo * 2 + ok + geral + sons + extras + baixo + ok + 'log=fim'),
+             ('controles', 'idioma=0', '0:3,' + baixo * 2 + ok + aba * 2 + 'log=a,' + ok + 'log=espera,tecla=I,0:2,log=tecla,' + baixo + dir_ + ok + 'botao=x,0:2,log=botao,' + esq + ok +
               'tecla=I,0:2,log=troca,' + ok + 'tecla=F9,log=reservada,ESC,0:2,log=cancela,' + '32:2,0:2,' * 17 + ok + 'log=padrao'),
              ('mouse', 'idioma=0', '0:3,mouse=60:98,0:1,clique=60:98,0:2,log=opcoes,clique=60:42,log=tela_cheia,clique=190:57,log=menos,clique=224:57,clique=224:57,log=mais,'
               'clique=88:14,clique=224:42,clique=190:42,clique=190:42,log=volume,clique=148:14,0:1,clique=205:53,0:1,log=captura,botao=y,0:2,log=controle,clique=54:14,clique=60:87,0:2,log=fim'),
@@ -387,12 +407,32 @@ def menu():
               'log=k0,tecla=K,0:100,tecla=F7,log=k1,0:20,tecla=F5,0:30,tecla=F7,log=k2,0:20,log=p0,botao=rightstick,0:60,tecla=F7,log=p1,F1,0:3,' + aba * 2 + baixo * 14 + dir_ + ok + 'tecla=Delete,0:3,log=tirou'),
              ('rapido', 'idioma=0\nvelocidade=0', '0:3,' + ok + '0:300,' + ''.join('log=a%d,segura=Tab:120,log=b%d,F1,0:3,' % (i, i) + '1024:2,0:2,' + baixo * 2 + dir_ + 'F1,0:3,' for i in range(8))),
              # Sobre: abre pelo menu, os ícones levam aos canais (teclado e mouse), voltar cai no item Sobre
-             ('sobre', 'idioma=0', '0:3,' + baixo * 2 + ok + '0:2,log=abre,foto=sobre,' + esq + ok + 'log=twitch,' + esq + ok + 'log=youtube,1:2,0:2,log=volta,' + ok + 'log=denovo,mouse=191:70,0:1,clique=191:70,0:2,log=mtwitch,'
+             ('sobre', 'idioma=0', '0:3,' + baixo * 3 + ok + '0:2,log=abre,foto=sobre,' + esq + ok + 'log=twitch,' + esq + ok + 'log=youtube,1:2,0:2,log=volta,' + ok + 'log=denovo,mouse=191:70,0:1,clique=191:70,0:2,log=mtwitch,'
               'clique=165:70,0:2,log=myoutube,clique=120:192,0:2,log=mvolta'),
              # L e R trocam; outra tecla em Controles; desligado não troca; versão japonesa chega no jogo
              ('crest', 'idioma=0', '0:3,' + ok + '0:300,tecla=F7,0:10,log=x0,segura=W:4,0:30,log=x1,segura=W:4,0:30,log=x2,segura=Q:4,0:30,log=x3,botao=leftshoulder,0:30,log=x4,F1,0:3,' + aba * 2 + baixo * 13 + ok +
               'tecla=K,0:3,F1,0:20,segura=W:4,0:30,log=x5,segura=K:4,0:30,log=x6,F1,0:3,1024:2,0:2,' + ok + baixo * 3 + ok + 'F1,0:20,segura=K:4,0:30,log=x7'),
              ('pausa', 'idioma=1', ate_jogo + 'log=jogo,F1,log=f1,0:90,log=f1b,F1,0:60,log=volta,ESC,0:3,log=esc,1:2,0:3,log=b,0:5,F1,0:3,' + '16:2,0:2,' * 3 + ok + 'log=pede,' + ok + '0:30,log=reinicio'),
+             # randomizer pelo mouse: dificuldade 5 liga o anti-softlock, crest inicial, pular o Somulo, nome escrito, spoiler em texto, jogar, salvar, sair, jogo original, e o save traz a seed
+             ('rando', 'idioma=0', '0:3,clique=60:80,0:2,log=abre,clique=590:158,0:1,log=dif5,clique=60:464,0:1,log=preso,clique=348:158,0:1,clique=540:239,0:1,clique=60:276,0:1,clique=530:464,0:1,clique=300:464,0:1,log=opcoes,'
+              'clique=200:630,0:1,8:2,0:2,16:2,0:2,texto=apaga,clique=200:630,texto=live,texto= de Sextaa,texto=apaga,0:1,log=nome,clique=936:620,0:2,log=spoiler,clique=1090:620,0:2,clique=1090:620,0:2,foto=rando_spoiler,clique=1118:40,0:2,foto=rando_simples,'
+              'clique=1090:620,0:60,log=joga,' + start * 40 + '0:200,log=dentro,tecla=F5,0:60,F1,0:3,' + baixo * 4 + ok + 'log=pede,' + ok + '0:5,log=inicio,' + ok + '0:60,log=original,tecla=F7,0:30,log=volta,0:60,log=anda'),
+             # e só com o controle: guia Avançado, listas, travas, densidade, prioridade, Esc fecha a lista
+             ('rando_adv', 'idioma=1\nrando_nome=Hand Flier Crawler Air Belth', '0:3,' + baixo + ok + '0:2,' + aba + 'log=guia,' + '32:2,0:2,' * 4 + 'log=foco,' + ok + '32:2,0:2,' + 'foto=rando_lista,' + ok + 'log=acesso,' + '32:2,0:2,' * 7 + 'log=somulo,' + ok + '32:2,0:2,' + ok + 'log=simn,'
+              'clique=670:311,0:1,clique=670:424,0:1,log=remocao,clique=294:245,0:1,clique=294:340,0:1,log=trava,ESC,0:1,log=fechou,clique=730:281,0:1,log=dens,clique=1050:305,0:1,log=prio,clique=1090:620,0:60,log=joga'),
+             # o que o Neitan fez em 27/12: marcou o Skip Somulo na Simples e jogou com a Avançado aberta. E o caminho de volta: o que muda na Avançado aparece na Simples
+             ('rando_guias', 'idioma=0\nrando_nome=Fang Claw Potion Flamelord Pago', '0:3,' + baixo + ok + '0:2,clique=300:464,0:1,clique=60:276,0:1,clique=348:158,0:1,clique=228:80,0:2,log=avancado,foto=rando_guias,clique=294:395,0:1,clique=294:452,0:1,clique=100:80,0:2,'
+              'log=simples,clique=228:80,0:2,clique=1090:610,0:60,log=joga,' + start * 40 + '0:200,log=dentro'),
+             # Dark Demon: Chefes Sorteados com - e +, chefe final e Phalanx aberto na Simples; na Avançado, a remoção de 4 travada, preset, a lista do chefe final, spoiler e jogar
+             ('rando_demon', 'idioma=0\nrando_nome=Fang Claw Potion Flamelord Pago', '0:3,' + baixo + ok + '0:2,clique=60:313,0:1,log=sorteados,clique=244:313,0:1,clique=244:313,0:1,log=mais,clique=202:313,0:1,log=menos,' + '128:2,0:2,' * 9 + 'log=doze,' +
+              '64:2,0:2,' * 4 + 'clique=200:389,0:1,clique=300:501,0:1,log=simples,foto=rando_demon,clique=228:80,0:2,log=avancado,clique=670:311,0:1,clique=670:424,0:1,log=travada,ESC,0:1,arquivo=presets/Demon.json,clique=386:125,0:1,log=salvo,'
+              'clique=294:335,0:1,clique=294:420,0:1,log=direto,clique=260:125,0:1,clique=294:182,0:1,log=voltou,clique=936:620,0:2,clique=1090:620,0:2,clique=1118:40,0:2,clique=1090:610,0:60,log=joga,' + start * 40 + '0:200,log=dentro,'
+              'tecla=F5,0:60,F1,0:3,' + baixo * 4 + ok * 2 + '0:5,' + ok + '0:60,log=original,tecla=F7,0:30,log=volta'),
+             # Shopsanity, Valor e presets: salva, muda (vira Custom), escolhe de volta na lista, carrega um de fora, um estragado, um com nome repetido; spoiler com as lojas; joga
+             ('rando_loja', 'idioma=0\nrando_guia=1\nrando_nome=Fang Claw Potion Flamelord Pago', '0:3,' + baixo + ok + '0:2,log=abre,clique=670:401,0:1,clique=670:458,0:1,clique=670:431,0:1,clique=670:292,0:1,log=loja,arquivo=presets/Loja barata.json,'
+              'clique=386:125,0:1,log=salvo,clique=670:401,0:1,clique=670:431,0:1,log=mudou,clique=260:125,0:1,foto=rando_presets,clique=294:182,0:1,log=voltou,clique=354:125,0:1,log=cancelou,arquivo=fora/ruim.json,clique=354:125,0:1,log=ruim,arquivo=fora/Só poções.json,'
+              'clique=354:125,0:1,log=fora,clique=670:431,0:1,clique=670:292,0:1,arquivo=outra.json,clique=386:125,0:1,log=outra,clique=260:125,0:1,clique=294:182,0:1,log=lista,clique=936:620,0:2,clique=954:81,0:1,foto=rando_lojas,clique=1090:620,0:2,'
+              'clique=1118:40,0:2,clique=1090:610,0:60,log=joga,' + start * 40 + '0:200,log=dentro'),
              ('tudo', 'musica=1\nefeitos=1', ate_jogo + pulos), ('sem_musica', 'musica=0\nefeitos=1', ate_jogo + pulos),
              ('sem_efeitos', 'musica=1\nefeitos=0', ate_jogo + pulos), ('mudo', 'musica=0\nefeitos=0', ate_jogo + pulos)]
     with cf.ThreadPoolExecutor(min(10, NUCLEOS)) as ex:
@@ -427,6 +467,55 @@ def menu():
     exige('Quick Swap em outra tecla: a antiga para e a nova troca', arma[5] == 0 and arma[6] == 2 and x['x6']['tecla_R'] == 'W')
     exige('Quick Swap desligado não troca', arma[7] == 2 and x['x7']['quick_swap'] == '0')
     exige('versão japonesa chega no jogo', x['x0']['japones'] == '0' and x['x7']['japones'] == '1')
+    d, cfg = r['rando']
+    simples = lambda k: d[k]['rando_simples'].split('_')          # S modo dif objetivo anti pulo crest cabeçada
+    exige('randomizer: o menu abre a tela', d['abre']['menu'] == '4')
+    exige('randomizer: a dificuldade 5 liga e prende o anti-softlock', simples('dif5')[2] == '5' and simples('dif5')[4] == '1' and simples('preso')[4] == '1')
+    exige('randomizer: opções pelo mouse (%s)' % d['opcoes']['rando_simples'], simples('opcoes') == ['S', '0', '3', '1', '1', '1', '1', '0'])
+    exige('randomizer: escrever o nome (%s)' % d['nome']['rando_nome'], d['nome']['rando_nome'] == 'live_de_Sexta' and 'rando_nome=Live De Sexta' in cfg)
+    txt = d['textos'].get('Live De Sexta.txt', '')
+    exige('randomizer: spoiler em texto, um arquivo só', len(d['textos']) == 1 and txt.count('\n') > 130 and 'Fase 1' in txt and '-- 5 --' in txt)
+    seed = 'S_0_3_1_1_1_1_0_L1_Live_De_Sexta'                # L1 = LOGICA_ATUAL, do sorteio.h
+    exige('randomizer: jogar liga a seed e recomeça', d['joga']['seed'] == seed and d['joga']['menu'] == '0' and int(d['joga']['quadros']) < 120)
+    exige('randomizer: começa na área 1 com a crest da seed (crests %s)' % d['dentro']['crest'], d['dentro']['area'] == '1' and int(d['dentro']['crest'], 16) & 0x15 and d['dentro']['seed'] == seed)
+    exige('randomizer: menu inicial pede confirmação e desliga a seed', d['pede']['menu'] == '2' and d['inicio']['menu'] == '1' and d['inicio']['seed'] == 'nenhuma' and d['original']['menu'] == '0' and d['original']['seed'] == 'nenhuma')
+    exige('randomizer: o estado salvo traz a seed de volta', d['volta']['seed'] == seed and d['volta']['crest'] == d['dentro']['crest'] and d['volta']['area'] == '1' and int(d['anda']['quadros']) > int(d['volta']['quadros']))
+    d, cfg = r['rando_adv']
+    av = lambda k: d[k]['rando_avancado'].split('_')              # A nivel densidade categorias objetivo crest acesso remocao hp cabecada loja valor ritmo chave sorteiaCat pulo anti prioForte inicio prio...
+    exige('randomizer: guia Avançado, listas pelo controle', d['guia']['rando_guia'] == '1' and av('acesso')[6] == '1' and av('acesso')[1] == '3')
+    exige('randomizer: Skip Somulo pela lista', av('simn')[15] != av('somulo')[15])
+    exige('randomizer: remoção de 4 liga o anti-softlock e trava 4 crests; Esc fecha a lista', av('remocao')[7] == '4' and av('remocao')[16] == '1' and av('trava')[4] == '0' and d['fechou']['menu'] == '4')
+    exige('randomizer: densidade e prioridade', av('dens')[2] == '71' and d['dens']['rando_dificuldade'] == '0' and av('prio')[19 + 4] == '1' and av('prio')[19 + 27] == '0')
+    linha = next((l for l in cfg.splitlines() if l.startswith('rando_avancado=')), '').split('=')[-1].split()
+    exige('randomizer: as opções avançadas ficam inteiras no config.ini', len(linha) == 49 and linha == av('joga') and 'rando_guia=1' in cfg)
+    g = r['rando_guias'][0]
+    ga, gs = g['avancado']['rando_avancado'].split('_'), g['simples']['rando_simples'].split('_')
+    exige('randomizer: o que é marcado na Simples vale na Avançado (Somulo, objetivo)', g['avancado']['rando_guia'] == '1' and ga[15] == '1' and ga[4] == '1')
+    exige('randomizer: e o da Avançado vale na Simples (Head Butt)', g['simples']['rando_guia'] == '0' and gs[7] == '1' and gs[5] == '1')
+    exige('randomizer: Skip Somulo marcado na Simples, jogando pela Avançado, começa na área 1', g['joga']['seed'].startswith('A_') and g['dentro']['area'] == '1')
+    exige('randomizer: joga pela guia Avançado', d['joga']['seed'].startswith('A_') and d['joga']['seed'].endswith('Hand_Flier_Crawler_Air_Belth') and d['joga']['menu'] == '0')
+    d, cfg = r['rando_demon']
+    sd = lambda k: (d[k]['rando_simples'].split('_') + ['0'] * 3)[:11]          # ... cabeçada fim chefes castelo
+    ad = lambda k: (d[k]['rando_avancado'].split('_') + ['0'] * 3)[:52]
+    exige('randomizer: Chefes Sorteados, com - e + pelo mouse e pelo controle (%s)' % [sd(k)[9] for k in ('sorteados', 'mais', 'menos', 'doze')], [sd(k)[3] for k in ('sorteados', 'mais')] == ['6', '6'] and [sd(k)[9] for k in ('sorteados', 'mais', 'menos', 'doze')] == ['6', '8', '7', '12'])
+    exige('randomizer: chefe final e Phalanx aberto, iguais nas duas guias', sd('simples')[8:] == ['1', '8', '1'] and ad('avancado')[49:] == ['1', '8', '1'] and ad('avancado')[4] == '6')
+    exige('randomizer: com o Dark Demon, a remoção de 4 não entra', ad('travada')[7] == '0')
+    p = d['presets'].get('Demon.json', {}).get('advanced', {})
+    exige('randomizer: preset com o Dark Demon, ida e volta', [p.get(k) for k in ('goal', 'final', 'boss_count', 'open_phalanx')] == ['random_bosses', 'heaven_crest', 8, 'yes'] and ad('direto')[49] == '2' and d['direto']['rando_preset'] == '' and ad('voltou') == ad('salvo'))
+    txt = ''.join(d['textos'].values())
+    exige('randomizer: spoiler com os 8 chefes e o chefe final', 'Chefes Sorteados' in txt and 'Dark Demon (Heaven Crest)' in txt and txt.split('\n')[5].count(',') == 7)
+    exige('randomizer: joga com o Dark Demon, e o save traz tudo de volta', d['joga']['seed'].startswith('A_') and '_1_8_1_L1_' in d['joga']['seed'] and d['original']['seed'] == 'nenhuma' and d['volta']['seed'] == d['joga']['seed'] and 'rando_preset=Demon' in cfg)
+    d, cfg = r['rando_loja']
+    p = d['presets']
+    exige('randomizer: Shopsanity e Valor pela lista, sem mudar a dificuldade', av('loja')[10] == '1' and av('loja')[11] == '0' and d['loja']['rando_dificuldade'] == d['abre']['rando_dificuldade'])
+    exige('randomizer: salvar preset (%s)' % sorted(p), d['salvo']['rando_preset'] == 'Loja_barata' and p['Loja barata.json']['advanced']['shop'] == 'yes' and p['Loja barata.json']['advanced']['value'] == 'cheap')
+    exige('randomizer: mexer numa opção vira Custom, e escolher o preset traz de volta', d['mudou']['rando_preset'] == '' and av('mudou')[10] == '0' and d['voltou']['rando_preset'] == 'Loja_barata' and av('voltou') == av('salvo'))
+    exige('randomizer: cancelar ou abrir preset estragado não muda nada', d['cancelou']['rando_avancado'] == d['ruim']['rando_avancado'] == d['voltou']['rando_avancado'] and d['ruim']['rando_preset'] == 'Loja_barata')
+    exige('randomizer: preset de fora entra na pasta', d['fora']['rando_preset'] == 'Só_poções' and av('fora')[2] == '33' and av('fora')[3] == '5' and av('fora')[5] == '4' and av('fora')[10:12] == ['2', '3'] and 'Só poções.json' in p)
+    exige('randomizer: preset salvo em outra pasta também entra na lista', d['outra']['rando_preset'] == 'outra' and p['outra.json']['advanced']['value'] == 'cheap' and d['lista']['rando_preset'] == 'Loja_barata')
+    txt = ''.join(d['textos'].values())
+    exige('randomizer: spoiler com as lojas e os preços', '== Lojas ==' in txt and txt.count(' G.P.)') == 4 and 'Shopsanity: Sim (Valor: Barato)' in txt)
+    exige('randomizer: joga com o Shopsanity', d['joga']['seed'].startswith('A_') and d['joga']['seed'].split('_')[10] == '1' and d['dentro']['menu'] == '0' and 'rando_preset=Loja barata' in cfg)
     v = r['rapido'][0]
     vel = [(int(v['b%d' % i]['quadros']) - int(v['a%d' % i]['quadros'])) / 120 for i in range(8)]
     exige('8 velocidades do avanço rápido: ' + ', '.join('%.1fX' % x for x in vel), all(abs(x - y) < 0.1 for x, y in zip(vel, (1.5, 2, 3, 4, 5, 6, 8, 60))))
@@ -533,27 +622,100 @@ def gravacao():
         os.makedirs(p)
         for f in PROGRAMA:
             shutil.copy(f, p)
-        open(p + '/config.ini', 'w', encoding='utf-8').write(rom + '\ngravar=1\n')
+        open(p + '/config.ini', 'w', encoding='utf-8').write(rom + '\ngravar=1\nrando_nome=Live De Sexta\nrando_simples=S 2 3 0 1 1 1 1\n')
         sorte = lambda n: ','.join('%d:%d' % (rnd.choice((0, 64, 128)) | rnd.choice((0, 0, 1, 2, 3, 16, 32)), rnd.randint(4, 30)) for _ in range(n))
         rot = '0:3,8:2,0:60,' + '8:3,0:27,' * 40 + sorte(120) + ',tecla=F5,' + sorte(60) + ',tecla=F7,' + sorte(40) + ',tecla=F7,segura=Tab:40,' + sorte(50)
         if s % 2:                                    # muda opção no meio e reinicia pelo menu
             rot += ',F1,0:3,' + '32:2,0:2,' * 3 + '8:2,0:2,F1,' + sorte(60) + ',F1,0:3,' + '16:2,0:2,' * 3 + '8:2,0:2,8:2,0:300,' + '8:3,0:27,' * 40 + sorte(60)
+        if s == 5:                                   # randomizer: joga uma seed, salva, sai pro menu inicial, joga o original e carrega o save, que traz a seed
+            rot = '0:3,32:2,0:2,8:2,0:2,8:2,0:60,' + '8:3,0:27,' * 40 + sorte(120) + ',tecla=F5,' + sorte(60) + ',F1,0:3,' + '32:2,0:2,' * 4 + '8:2,0:2,8:2,0:5,8:2,0:60,' + '8:3,0:27,' * 30 + sorte(50) + ',tecla=F7,' + sorte(120)
         a = ['--roteiro', rot] if s else ['--direto', '--quadros', '3600']                 # a 0 roda no ritmo de verdade, com a carga de música acelerada
         subprocess.run([os.path.join(RAIZ, p, 'DemonsCrest.exe'), '--oculta', '--prova', '700'] + a, cwd=p, env=env, timeout=200, stdout=subprocess.DEVNULL)
         g = [f for f in os.listdir(p + '/gravacoes') if f.endswith('.dcg')][0]
         v = refaz(p + '/gravacoes/' + g)
+        if s == 5 and open(p + '/gravacoes/' + g[:-3] + 'txt', encoding='utf-8').read().count('SEED S ') != 2:
+            v = [('a seed não entrou e voltou', 1)]
         tam = os.path.getsize(p + '/gravacoes/' + g)
         shutil.rmtree(p)
         return s, v, tam
     ruins = 0
-    with cf.ThreadPoolExecutor(5) as ex:
-        for s, v, tam in ex.map(uma, range(5)):
+    with cf.ThreadPoolExecutor(6) as ex:
+        for s, v, tam in ex.map(uma, range(6)):
             ig = [re.search(r'igual=(-?\d)', o).group(1) if 'igual=' in o else 'erro' for o, _ in v]
             ok = all(i == '1' for i in ig[:-1]) and ig[-1] == '-1' and len(ig) > 3
             ruins += not ok
             print('  %-5s partida %d: %d quadros, %d trechos, iguais %d de %d' % ('ok' if ok else 'RUIM', s, sum(int(re.search(r'quadros=(\d+)', o).group(1)) for o, _ in v if 'quadros=' in o), len(ig), ig.count('1'), len(ig) - 1))
     if ruins:
         sys.exit(T('PAROU: a repetição divergiu da gravação', 'STOPPED: the replay diverged from the recording'))
+
+
+def sorteio():
+    """O sorteio do randomizer contra o do DCOR, que é outro projeto: só se lê. A pasta dele fica no caminhos.json ("dcor")."""
+    dcor = CFG.get('dcor', '')
+    if not os.path.isdir(dcor):
+        sys.exit(T('PAROU: ponha a pasta do DCOR em "dcor", no caminhos.json', 'STOPPED: set the DCOR folder as "dcor" in caminhos.json'))
+    if '--tabelas' in sys.argv:
+        return roda([sys.executable, 'ferramentas/sorteio.py', 'tabelas', dcor, ROM])
+    global TESTE
+    if '--do-pacote' in sys.argv:                      # as mesmas provas, com o programa que vai pra outras pessoas
+        ninja('build/pacote_bin/teste.exe build/pacote_bin/DemonsCrest.exe')
+        TESTE = os.path.join(RAIZ, 'build', 'pacote_bin', 'teste.exe')
+    n = next((v for v in sys.argv[2:] if v.isdigit()), '')
+    if sys.argv[1] != 'rando':
+        return roda([sys.executable, 'ferramentas/sorteio.py', 'confere', dcor, ROM, TESTE, n or '2000'])
+    r = subprocess.run([sys.executable, 'ferramentas/sorteio.py', 'par', dcor, ROM, TESTE, n or '48', lugares(range(N_AREAS))])
+    pasta = 'build/rando' + os.environ.get('PARTE', '')
+    f = [pasta + '/' + f for f in os.listdir(pasta) if f.endswith('.faltas')]
+    if junta_faltas(f):
+        print(T('há código novo sem tradução: rode tudo', 'there is new untranslated code: run all'))
+    for v in f:
+        if os.environ.get('OLHA'):
+            print(v, open(v).read().split('\n'))
+        os.remove(v)
+    if r.returncode:
+        sys.exit(T('PAROU: o recomp e o DCOR deram resultados diferentes (acima)', 'STOPPED: the recomp and DCOR gave different results (above)'))
+
+
+rando = sorteio
+
+
+def insano():
+    """Modo Insano: confere dados/insano.txt com a ROM, mede o sorteio (N seeds) e quebra no jogo cada um dos lugares novos."""
+    roda([sys.executable, 'ferramentas/insano.py'])
+    ninja('build/dc_teste.exe')
+    n = next((v for v in sys.argv[2:] if v.isdigit()), '4000')
+    os.makedirs('build/insano', exist_ok=True)
+    partes = int(os.environ.get('NUCLEOS') or min(12, max(1, (os.cpu_count() or 4) - 4)))
+    ps = [subprocess.Popen([TESTE, ROM, '--insano', '%d/%d' % (i, partes)], stdout=subprocess.PIPE, text=True, encoding='utf-8', errors='replace') for i in range(partes)]
+    mede = subprocess.run([sys.executable, 'ferramentas/insano_mede.py', ROM, TESTE, n])
+    saidas = [p.communicate()[0] for p in ps]
+    ruins = [l for s in saidas for l in s.splitlines() if l.startswith('RUIM')]
+    provas = sum(int(l.split('provas=')[1].split()[0]) for s in saidas for l in s.splitlines() if l.startswith('INSANO'))
+    for l in ruins:
+        print('  ' + l)
+    if junta_faltas(['build/insano/p%d.faltas' % i for i in range(partes) if os.path.exists('build/insano/p%d.faltas' % i)]):
+        print(T('há código novo sem tradução: rode tudo', 'there is new untranslated code: run all'))
+    print(T('insano: %d lugares quebrados no jogo, %d sem o item', 'insane: %d spots broken in game, %d without the item') % (provas, len(ruins)))
+    if ruins or mede.returncode or any(p.returncode for p in ps):
+        sys.exit(T('PAROU: o modo Insano falhou', 'STOPPED: the Insane mode failed'))
+
+
+def fim():
+    """Dark Demon como último chefe: joga os dois caminhos com botões, do mapa-múndi ao final 4, e confere os chefes vencidos."""
+    ninja('build/dc_teste.exe')
+    os.makedirs('build/fim', exist_ok=True)
+    env = dict(os.environ, FOTOS='build/fim')
+    ps = [subprocess.Popen([TESTE, ROM, '--fim', str(m)], stdout=subprocess.PIPE, text=True, encoding='utf-8', errors='replace', env=env) for m in (0, 1, 2, 4, 5, 6)]
+    saidas = [p.communicate(timeout=180)[0] for p in ps]
+    ruins = [l for s in saidas for l in s.splitlines() if l.startswith('RUIM')]
+    provas = sum(int(l.split('provas=')[1].split()[0]) for s in saidas for l in s.splitlines() if l.startswith('FIM provas'))
+    for l in ruins:
+        print('  ' + l)
+    if junta_faltas([f for f in ('build/fim/p%d.faltas' % m for m in (0, 1, 2, 4, 5, 6)) if os.path.exists(f)]):
+        print(T('há código novo sem tradução: rode tudo', 'there is new untranslated code: run all'))
+    print(T('fim: %d provas, %d falhas (imagens em build/fim)', 'fim: %d checks, %d failures (pictures in build/fim)') % (provas, len(ruins)))
+    if ruins or any(p.returncode for p in ps):
+        sys.exit(T('PAROU: o Dark Demon falhou', 'STOPPED: the Dark Demon failed'))
 
 
 def lentidao():
@@ -757,7 +919,7 @@ if __name__ == '__main__':
     rapido = '--rapido' in a
     if a[0] == 'prepara':
         prepara(a[1] if len(a) > 1 else '')
-    elif a[0] not in ('tudo', 'testa', 'janela', 'joga', 'exporta', 'traduz', 'compila', 'fotos', 'confere', 'arte', 'menu', 'lentidao', 'gravacao', 'revisa', 'repete', 'pacote', 'provapacote'):
+    elif a[0] not in ('tudo', 'testa', 'janela', 'joga', 'exporta', 'traduz', 'compila', 'fotos', 'confere', 'arte', 'menu', 'lentidao', 'gravacao', 'revisa', 'repete', 'pacote', 'provapacote', 'sorteio', 'rando', 'insano', 'fim'):
         print(AJUDA)
     elif not CFG:
         sys.exit(T('PAROU: rode primeiro python recomp.py prepara', 'STOPPED: run python recomp.py setup first'))

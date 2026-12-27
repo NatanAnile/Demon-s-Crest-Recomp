@@ -7,6 +7,9 @@
 
 typedef struct Ppu Ppu;
 
+// DC_recomp: desenho de sprite com memória e cores próprias, fora da VRAM e da CGRAM (itens do randomizer). 2 fileiras de 16 tiles
+typedef struct { uint8_t tiles[32][32]; uint16_t cores[16]; } SpriteProprio;
+
 #include "snes.h"
 #include "statehandler.h"
 
@@ -66,6 +69,7 @@ struct Ppu {
   uint8_t objSize;
   uint8_t objPixelBuffer[256]; // line buffers
   uint8_t objPriorityBuffer[256];
+  const SpriteProprio* objProprio[256]; // DC_recomp: de quem é cada ponto da linha (NULL = cores da CGRAM); refeito a cada linha, não vai no estado salvo
   bool timeOver;
   bool rangeOver;
   bool objInterlace;

@@ -6,6 +6,7 @@
 #ifndef DC_PACOTE
 static uint32_t* paginas[0x40000];                   // (endereço << 2 | MX) >> 8 -> 256 entradas; valor = função << 16 | entrada, + 1
 #endif
+static uint8_t talvez[0x10000];                      // filtro pelos 16 bits de baixo: o interpretador pergunta a cada instrução
 static uint8_t* faltas;                              // por endereço, um bit por variante M/X
 uint64_t rt_n_interpretadas;
 uint8_t* rt_vistas;
@@ -13,6 +14,7 @@ uint8_t* rt_vistas;
 void rt_inicia(void) {
   if(faltas) return;
   faltas = calloc(1 << 24, 1);
+  for(const RtGancho* g = rt_ganchos; g->f; g++) talvez[g->end & 0xFFFF] = 1;
 #ifndef DC_PACOTE
   for(int i = 0; i < rt_n_entradas; i++) {
     const RtEntrada* e = &rt_entradas[i];
@@ -23,9 +25,10 @@ void rt_inicia(void) {
 #endif
 }
 
-bool rt_tem_gancho(uint32_t end) { for(const RtGancho* g = rt_ganchos; g->f; g++) if(g->end == end) return true; return false; }
+bool rt_tem_gancho(uint32_t end) { for(const RtGancho* g = rt_ganchos; talvez[end & 0xFFFF] && g->f; g++) if(g->end == end) return true; return false; }
 
 bool rt_gancho(Snes* snes, uint32_t end) {
+  if(!talvez[end & 0xFFFF] || (snes->romDeFora && end != 0x80B876 && end != 0x80BB7F)) return false;
   for(const RtGancho* g = rt_ganchos; g->f; g++) if(g->end == end) return g->f(snes);
   return false;
 }
@@ -34,7 +37,7 @@ bool rt_carregandoSom(const Snes* snes) {             // 80:BB82-BC69, som_envia
   return snes->cpu->k == 0x80 && snes->cpu->pc >= 0xBB82 && snes->cpu->pc < 0xBC6A && snes_jogoOcupado(snes);
 }
 
-static void passo(Snes* snes) {
+void rt_passo(Snes* snes) {
   Cpu* cpu = snes->cpu;
   snes->pare = false;
   if(cpu->resetWanted || cpu->stopped || cpu->waiting || cpu->intWanted) {
@@ -66,9 +69,9 @@ static void passo(Snes* snes) {
 }
 
 void rt_quadro(Snes* snes) {                         // o mesmo critério do snes_runFrame
-  while(snes->inVblank) passo(snes);
+  while(snes->inVblank) rt_passo(snes);
   uint32_t quadro = snes->frames;
-  while(!snes->inVblank && quadro == snes->frames) passo(snes);
+  while(!snes->inVblank && quadro == snes->frames) rt_passo(snes);
   snes_fimQuadro(snes);
 }
 
