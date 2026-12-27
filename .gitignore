@@ -1,0 +1,14 @@
+build/
+gerado/
+externo/
+saida/
+build.ninja
+.ninja_*
+__pycache__/
+*.sfc
+caminhos.json
+rom/
+partidas/
+copias/
+.claude/
+AGENTS.md

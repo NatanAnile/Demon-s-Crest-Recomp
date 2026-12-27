@@ -1,0 +1,37 @@
+﻿DEMON'S CREST - VERSÃO NATIVA PARA WINDOWS
+
+COMO JOGAR
+1. Extraia a pasta inteira do .zip num lugar seu (Documentos, Área de Trabalho).
+2. Abra o DemonsCrest.exe.
+3. Escolha a sua ROM. Só serve a americana original: Demon's Crest (USA), .sfc ou .smc.
+4. Espere a montagem. Ela só acontece na primeira vez; depois o jogo abre direto.
+
+A ROM não vem junto. Ela não é copiada nem enviada: o jogo a lê de onde ela está, então não a apague.
+ROM modificada (hack, tradução, randomizer) e versões de outras regiões são recusadas.
+
+Precisa de Windows 10 (versão 1903) ou mais novo, de 64 bits, e de 300 MB livres durante a montagem.
+O Windows pode avisar que o programa é desconhecido, porque ele não tem assinatura digital:
+"Mais informações" e "Executar assim mesmo".
+
+TECLAS (dá pra trocar em Opções, aba Controles)
+Setas: andar              X, Z, S, A: B, Y, A, X do Super Nintendo
+Q, W: troca de crest      Enter, Shift direito: Start, Select
+F1 ou Esc: opções         F5, F7, F6: salvar, carregar, trocar de vaga
+Tab (segurar): acelera    F8: remover lentidão     F11: tela cheia
+
+SE NÃO MONTAR
+O motivo fica em sistema\monta.log. O mais comum é um antivírus bloquear o compilador da pasta sistema\clang.
+
+NÃO DISTRIBUA a pasta depois de montada: o jogo.dll sai da sua ROM. Pra passar pra alguém, use o .zip original.
+
+CRÉDITOS
+Criado por Natan Anile. Auxílio de programação: Claude Opus 5.6.
+YouTube: https://www.youtube.com/@NatanAnile   Twitch: https://www.twitch.tv/natan_anile
+Base do console: LakeSnes, de angelo_wf e colaboradores. Janela, som e controle: SDL2.
+Demon's Crest é marca registrada da Capcom. Todos os direitos estão reservados.
+Esse é um projeto de fã e sem fins lucrativos.
+
+LICENÇA
+Copyright (C) 2026 Natan Anile. Software livre sob a GNU GPL versão 3, sem garantia (licencas\GPL-3.0.txt).
+A licença não cobre o jogo, que é da Capcom e não vem junto.
+As licenças do que vem junto estão na pasta licencas.

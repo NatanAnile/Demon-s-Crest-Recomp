@@ -1,0 +1,9 @@
+; endereço  função em C (src/)  ; roda antes da instrução, nos dois modos; devolve true se mudou o PC
+80:B876 gancho_desvio  ; teste: força a troca de área
+80:BB7F gancho_area    ; teste: escolhe a área, a entrada e a transição
+83:8A3E gancho_jp_somulo_vida    ; versão japonesa: vida do Somulo
+83:8A7A gancho_jp_somulo_mira    ; versão japonesa: altura do bote alto
+83:8B00 gancho_jp_somulo_fogo    ; versão japonesa: velocidade Y da bola de fogo
+83:8B06 gancho_jp_somulo_fogo    ; versão japonesa: velocidade X da bola de fogo
+83:8E51 gancho_jp_somulo_parede  ; versão japonesa: a bola de fogo atravessa parede
+82:86A7 gancho_crest   ; Quick Swap: fim do laço de objetos, o mesmo ponto do Randomizer

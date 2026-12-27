@@ -1,0 +1,58 @@
+# Demon's Crest – versão nativa pra Windows (recompilação estática)
+
+*[English](README.md)*
+
+O código original do jogo de SNES é traduzido pra C e compilado como programa nativo do Windows. Vídeo, DMA e som vêm do
+[LakeSnes](https://github.com/angelo-wf/LakeSnes) (MIT). **Nenhum dado do jogo vem junto: é preciso ter a sua ROM Demon's Crest (USA).**
+
+## O que tem
+
+- Menu em abas com a cara do jogo, montado na compilação a partir da sua ROM: tela cheia, tamanho da janela, volume, música e efeitos, idioma (português/inglês) e extras.
+- Teclado e controle remapeáveis. O menu funciona com teclado, controle e mouse.
+- **F1** pausa na hora e abre as opções.
+- **Remover lentidão:** quando o jogo não termina o quadro a tempo, o console o repete. Aqui o relógio do vídeo espera o jogo. Quadro que já ficava pronto a tempo não muda. A carga de música, que congela o console por até um segundo, corre acelerada.
+- **Quick Swap:** L e R trocam de crest sem pausar, só entre as que você tem. Dá pra desligar em *Extras* e trocar os botões em *Controles*.
+- **Versão americana ou japonesa:** o Somulo da primeira luta como em cada uma (6 ou 3 golpes, bote e bola de fogo). Os textos não mudam.
+- Ritmo dos quadros preso ao monitor.
+- Estados salvos, avanço rápido, teclado e controle.
+
+## Compilar
+
+Precisa de Windows 10 ou mais novo, Python 3.9+ com `pip install ninja pillow` e Visual Studio 2022 com *Desenvolvimento para desktop com C++*.
+
+```powershell
+python recomp.py prepara "C:\pasta\Demon's Crest (USA).sfc"
+python recomp.py tudo
+python recomp.py joga
+```
+
+A primeira compilação leva alguns minutos. `python recomp.py` lista os comandos.
+
+## Pacote pra quem só quer jogar
+
+`python recomp.py pacote` gera `build/pacote/DemonsCrest-Recomp.zip`: um programa só, que pede a ROM da pessoa, monta o jogo no computador dela (Clang e Python vão junto) e abre. Não leva nada da ROM, e só a americana original é aceita.
+
+## Teclas
+
+| Tecla | Ação | Tecla | Ação |
+|---|---|---|---|
+| Setas | andar | F1 / Esc | opções |
+| X, Z, S, A | B, Y, A, X | F5 / F7 | salvar / carregar estado |
+| Q, W | L, R (troca de crest) | F6 | próxima vaga (são 4) |
+| Enter, Shift direito | Start, Select | F8 | remover lentidão liga/desliga |
+| Tab (segurar) | avanço rápido, 8 velocidades | F11 | tela cheia |
+| P / N | pausa / próximo quadro | F9 | código traduzido ou interpretado |
+
+Dá pra trocar as teclas do jogo, da troca de crest, de salvar, carregar, vaga e avanço rápido na aba *Controles*, no teclado e no controle.
+
+**Não publicar** `gerado/`, `build/` nem `saida/`: são derivados da ROM (já estão no `.gitignore`).
+
+## Créditos e licença
+
+Criado por **Natan Anile** ([YouTube](https://www.youtube.com/@NatanAnile), [Twitch](https://www.twitch.tv/natan_anile)). Auxílio de programação: Claude Opus 5.6.
+
+Copyright (C) 2026 Natan Anile. Este programa é software livre sob a [GNU General Public License, versão 3](LICENSE), e não tem garantia.
+O que é de outros mantém a licença própria: o `nucleo/` é adaptado do LakeSnes, de angelo_wf e colaboradores (MIT, `nucleo/LICENSE.txt`), e a fonte da janela é a Roboto (Apache 2.0, `pacote/fontes/`). SDL2 (zlib), Clang/LLVM e Python são baixados na montagem.
+Os logotipos do YouTube e da Twitch são dos seus donos e servem só de link pros canais.
+
+Demon's Crest é marca registrada da Capcom. Todos os direitos estão reservados. Esse é um projeto de fã e sem fins lucrativos; a licença não cobre o jogo, que não vem junto.
